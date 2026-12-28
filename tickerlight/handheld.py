@@ -367,6 +367,9 @@ class Handheld:
             )
         if self.tip and time.time() < self.until and not rt.desk.active:
             return sc.empty(short(self.tip, 16), short(self.tip[16:], 18)), None, True
+        if not self.enabled or rt.desk.active:
+            # Don't refresh hidden index or history views during a desk chart.
+            return sc.empty("研究视图", "按 1 返回行情"), None, False
         if self.page == 1:
             title = "1 " + c[2:] + " " + short(q["name"], 5)
             src = {"opend": "OpenD", "tencent": "腾讯", "demo": "演示"}[

@@ -142,6 +142,37 @@ class Device(TestCase):
             self.h.confirm(v["id"])
         self.assertFalse(self.e.cfg["rules"])
 
+    def test_opend_snapshot_route_and_independent_chart_requests(self):
+        self.rt.action("source", {"value": "opend"})
+        self.rt.poll.clear()
+        with (
+            patch("tickerlight.opend.read", return_value=({}, {})),
+            patch("tickerlight.market.fetch") as fetch,
+        ):
+            self.rt.refresh()
+            self.frame()
+            fetch.assert_not_called()
+        with patch.object(self.h.charts, "get", return_value=None) as get:
+            self.key("s")
+            get.assert_called_once_with(self.e.cfg["selected"])
+            get.reset_mock()
+            self.key("2")
+            get.assert_called_once_with("world")
+            get.reset_mock()
+            self.rt.terminal.set({"page": "QTE"})
+            self.frame()
+            get.assert_not_called()
+            self.rt.action("source", {"value": "demo"})
+            self.key("2")
+            self.key("1")
+            self.key("w")
+            get.assert_not_called()
+        with patch.object(market, "fetch", return_value=b"") as fetch:
+            history.world()
+            fetch.assert_called_once_with(
+                "https://qt.gtimg.cn/q=sh000001,sz399001,hkHSI,us.IXIC,us.INX,us.DJI"
+            )
+
     def test_breadth(self):
         self.assertEqual(
             breadth(

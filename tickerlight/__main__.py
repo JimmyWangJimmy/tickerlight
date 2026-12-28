@@ -476,6 +476,9 @@ class Runtime:
             else:
                 self.e.configure(op, data, time.time())
                 self.terminal.changed()
+                if op == "source":
+                    self.hand.page = 1
+                    self.hand.period = 0
                 if op in ("select", "source", "remove", "add"):
                     self.desk.dismiss(clear=True)
                     self.hand.level = 0
