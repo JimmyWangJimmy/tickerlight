@@ -16,7 +16,9 @@ from . import feeds, market
 CN = ZoneInfo("Asia/Shanghai")
 LABEL = {
     "demo": "演示回放",
-    "fresh": "腾讯快照",
+    "fresh": "近期快照",
+    "halted": "停牌",
+    "unknown": "交易状态未知",
     "closed": "休市",
     "delayed": "延迟行情",
     "stale": "数据过期",
@@ -115,6 +117,7 @@ class Engine:
         self.paused = False
         self.detail = None
         self.message = ""
+        self.errors = {}
         self.device = {"connected": False, "status": "仅预览", "frames": 0, "errors": 0}
         self.on_notice = lambda item: None
         if self.cfg["source"] == "demo":
@@ -157,6 +160,9 @@ class Engine:
             and (a["kind"] != "price" or self.state(a["code"], now) in VALID)
         ]
         return self.alerts[-1][1] if self.alerts else None
+
+    def source(self, code):
+        return market.PROVIDERS[market.provider(self.cfg["source"], code)]
 
     def state(self, code, now):
         return market.status(self.quotes.get(code), now, self.cfg["delayed"])
@@ -213,7 +219,12 @@ class Engine:
                 if state == "delayed":
                     body += f" · 延迟约 {round((now - ts) / 60)} 分钟"
                 self.notice(
-                    "price", q["name"] + " · 价格异动", body, now, LABEL[state], c
+                    "price",
+                    q["name"] + " · 价格异动",
+                    body,
+                    now,
+                    self.source(c) + (" · 延迟" if state == "delayed" else ""),
+                    c,
                 )
 
     def tick(self, now):
@@ -300,10 +311,11 @@ class Engine:
                 if cfg["source"] == "demo":
                     self.replay(now)
         elif op == "source":
-            check(data["value"] in ("demo", "tencent"))
+            check(data["value"] in market.PROVIDERS)
             cfg["source"] = data["value"]
             self.prev.clear()
             self.quotes.clear()
+            self.errors.clear()
             self.message = ""
             self.detail = None
             self.alerts = [(t, a) for t, a in self.alerts if a["kind"] != "price"]
@@ -410,6 +422,8 @@ class Engine:
                     **q,
                     state=self.state(code, now),
                     zone=market.ZONES[code[:2]],
+                    provider=self.source(code),
+                    error=self.errors.get(code, ""),
                 )
             )
         rules = [

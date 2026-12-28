@@ -54,11 +54,27 @@ def session(code, dt):
     return None
 
 
+PROVIDERS = {
+    "demo": "演示回放",
+    "opend": "富途 OpenD",
+    "tencent": "腾讯财经",
+    "mixed": "美港富途 + 沪深腾讯",
+}
+
+
+def provider(mode, code):
+    if mode == "mixed":
+        return "opend" if code[:2] in ("hk", "us") else "tencent"
+    return mode
+
+
 def status(q, now, delayed=False):
     if not q:
         return "offline"
     if q["demo"]:
         return "demo"
+    if q.get("blocked"):
+        return q["blocked"]
     c, t = q["code"], q["ts"]
     current = session(c, local(c, now))
     if not current:

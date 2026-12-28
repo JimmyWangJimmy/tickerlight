@@ -18,7 +18,9 @@ python3 -m venv .venv
 .venv/bin/python -m tickerlight
 ```
 
-Open [localhost](http://127.0.0.1:8781). The default is a deterministic **synthetic replay**. Use the top source selector to opt into read-only Tencent snapshots. Codes include US.NVDA, HK.00700, SH.600519 and SZ.300750. The service sends those symbols to the data provider. The public endpoints have no availability or timeliness guarantee. Quotes older than two minutes cannot trigger alerts unless you opt into a maximum delay of twenty minutes. Normal session windows do not model every holiday or early close.
+Open [localhost](http://127.0.0.1:8781). The default is a deterministic **synthetic replay**. Use the top source selector to opt into Futu OpenD, a fixed combination of providers, or read-only Tencent snapshots. Codes include US.NVDA, HK.00700, SH.600519 and SZ.300750. The service sends those symbols to the data provider. The public endpoints have no availability or timeliness guarantee. Quotes older than two minutes cannot trigger alerts unless you opt into a maximum delay of twenty minutes. Normal session windows do not model every holiday or early close.
+
+For **OpenD**, sign in to the local client on `127.0.0.1:11111`, install the optional SDK with `.venv/bin/python -m pip install -r requirements-opend.txt`, then start TickerLight. Alternatively pass `--opend-python` with the absolute path to an interpreter with that SDK. No trading unlock is needed. The service polls market states and snapshots approximately every 20 seconds. Intraday charts accumulate minute by minute from connection time without subscriptions or historical quota. Pure OpenD never falls back. Choosing 组合 explicitly routes US/HK to OpenD and Shanghai/Shenzhen to Tencent. Missing permissions, trading halts, unknown sessions and disconnections disable affected price alerts.
 
 Use 新建提醒 for alerts. Calendar times are Beijing time. Subscriptions and schedules run on the real clock, even in replay. Only public HTTPS feeds are supported. Leave the host running and awake. Configuration and the last 100 notifications stay under `~/.tickerlight`. Stop with Ctrl+C.
 

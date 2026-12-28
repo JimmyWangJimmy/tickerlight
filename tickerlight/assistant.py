@@ -11,9 +11,11 @@ from .engine import LABEL, VALID, rule_name, stamp
 def quote_line(e, c, now):
     q = e.quotes.get(c)
     if not q:
-        return c.upper() + " 暂无报价，无法判断涨跌。"
+        return f"{c.upper()} · {e.source(c)} 暂无报价，无法判断涨跌。" + e.errors.get(
+            c, ""
+        )
     state = e.state(c, now)
-    src = "演示回放" if q["demo"] else "腾讯财经 · " + LABEL[state]
+    src = "演示回放" if q["demo"] else e.source(c) + " · " + LABEL[state]
     ts = market.local(c, q["ts"]).strftime("%m-%d %H:%M:%S %Z")
     unit = {"us": "USD", "hk": "HKD"}.get(c[:2], "CNY")
     text = (

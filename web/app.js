@@ -47,7 +47,15 @@ const fmt = (v, d = 2) =>
 const pct = (v) =>
     Number.isFinite(v) ? (v > 0 ? "+" : "") + fmt(v) + "%" : "—",
   dir = (v) => (v > 0 ? "up" : v < 0 ? "down" : "muted");
+const sources = {
+  demo: "演示回放",
+  opend: "富途 OpenD",
+  mixed: "美港富途 + 沪深腾讯",
+  tencent: "腾讯财经",
+};
 const labels = {
+  halted: "停牌",
+  unknown: "状态未知",
   demo: "演示回放",
   fresh: "近期快照",
   closed: "休市",
@@ -193,6 +201,11 @@ function watch() {
           esc(q.name) +
           "</b><small>" +
           code(q.code) +
+          (state.source === "mixed"
+            ? q.provider === "富途 OpenD"
+              ? " · 富途"
+              : " · 腾讯"
+            : "") +
           "</small></span>" +
           spark(q) +
           '<span class="nums ' +
@@ -220,7 +233,7 @@ function render(s) {
   const q = current(),
     demo = s.source === "demo";
   document.body.classList.toggle("reverse", s.invert);
-  html("source", (demo ? "演示回放" : "腾讯财经") + ico("chev", 14));
+  html("source", sources[s.source] + ico("chev", 14));
   $("source").classList.toggle("live", !demo);
   $("pause").hidden = !demo;
   html("pause", ico(s.paused ? "play" : "pause"));
@@ -266,7 +279,7 @@ function render(s) {
         ? s.paused
           ? "演示已暂停"
           : "演示数据"
-        : "腾讯财经 · " + labels[q.state]) +
+        : q.provider + " · " + labels[q.state]) +
       "　" +
       clock(q.ts, q.zone, true, true) +
       " " +
@@ -275,7 +288,7 @@ function render(s) {
         ? " · 约 " + Math.max(0, Math.round((s.now - q.ts) / 60)) + " 分钟前"
         : "") +
       (q.state === "stale" ? " · 暂停价格提醒" : "")
-    : s.message || "正在加载报价…";
+    : q.provider + " · " + (q.error || s.message || "正在加载报价…");
   rows = range === "分时" ? q.history : q.history.slice(-30);
   chart();
   html(
@@ -556,7 +569,9 @@ function feed() {
       line(
         q.change >= 0 ? "up" : "down",
         q.name + "　" + pct(q.change),
-        labels[q.state] +
+        q.provider +
+          " · " +
+          labels[q.state] +
           " · " +
           code(q.code) +
           "　" +
@@ -580,7 +595,7 @@ function feed() {
   html(
     "items",
     [...log.slice(0, 1), ...upcoming, ...updates].join("") ||
-      line("clock", "等待报价", state.message, ""),
+      line("clock", "等待报价", current().error || state.message, ""),
   );
 }
 function brief() {
@@ -630,7 +645,9 @@ function brief() {
       '</p><div class="summary">' +
       info +
       "<small>" +
-      (demo ? "演示回放 · 非真实行情" : "腾讯财经 · 可能有延迟") +
+      (demo
+        ? "演示回放 · 非真实行情"
+        : sources[state.source] + " · 可能有延迟") +
       "<br>" +
       esc(state.light.text) +
       " · " +
@@ -770,13 +787,15 @@ $("source").onclick = () => {
         select(
           "source",
           [
+            ["opend", "富途 OpenD · 本机只读"],
+            ["mixed", "组合 · 美港 OpenD + 沪深腾讯"],
             ["demo", "演示回放 · 离线模拟"],
             ["tencent", "腾讯财经 · 只读快照"],
           ],
           state.source,
         ),
       ) +
-      "<p>演示每 6 秒推进 1 分钟，循环播放。真实模式约每 20 秒查询一次，仅向腾讯财经发送自选代码。各市场时间按交易所当地时区显示。</p>" +
+      "<p>OpenD 需登录本机客户端，分时从连接后开始积累。组合模式只把沪深代码发给腾讯。真实行情约每 20 秒查询一次，失败不会自动换源。演示每 6 秒推进 1 分钟。</p>" +
       options([["delayed", "允许延迟 2–20 分钟的报价触发提醒"]]) +
       "<p>默认仅使用两分钟内的常规时段快照。切换来源会重建价格基线。日程和订阅按实际时间运行。</p>" +
       submit("应用来源") +

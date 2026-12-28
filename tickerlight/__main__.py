@@ -5,12 +5,13 @@ import json
 import os
 import platform
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import assistant, feeds, market
+from . import assistant, feeds, market, opend
 from .device import Board
 from .engine import Engine, check, uid
 
@@ -54,6 +55,8 @@ class Runtime:
         self.generation = 0
         self.e.on_notice = self.notify
         self.poll = threading.Event()
+        self.opend_python = sys.executable
+        self.next_opend = 0
 
     def notify(self, item):
         if self.e.cfg["notify"]:
@@ -73,20 +76,35 @@ class Runtime:
 
     def refresh(self):
         with self.lock:
-            if self.e.cfg["source"] != "tencent":
+            mode = self.e.cfg["source"]
+            if mode == "demo":
                 return
             codes = list(self.e.cfg["watch"])
             gen = self.generation
             old = self.e.quotes.copy()
-        try:
-            batch = market.quotes(codes)
-        except Exception:
-            batch = {}
+        local = [c for c in codes if market.provider(mode, c) == "opend"]
+        public = [c for c in codes if market.provider(mode, c) == "tencent"]
+        batch, errors = {}, {}
+        if local:
+            # Configuration changes cannot force bursts of SDK calls.
+            if self.poll.wait(max(0, self.next_opend - time.monotonic())):
+                return
+            self.next_opend = time.monotonic() + 17
+            batch, errors = opend.read(local, self.opend_python)
+        if public and not self.poll.is_set():
+            try:
+                batch.update(market.quotes(public))
+            except Exception:
+                pass
+            for c in public:
+                if c not in batch:
+                    errors[c] = "腾讯报价不可用，请检查代码或连接"
         with self.lock:
             if gen != self.generation:
                 return
             for c, q in batch.items():
                 market.merge(q, old.get(c))
+            self.e.errors = errors
             self.e.message = (
                 "" if len(batch) == len(codes) else "部分报价不可用，请检查代码或连接"
             )
@@ -95,7 +113,7 @@ class Runtime:
         for c, q in batch.items():
             if self.poll.is_set():
                 return
-            if len(q["history"]) > 1 or c in old:
+            if c not in public or len(q["history"]) > 1 or c in old:
                 continue
             try:
                 series = market.minutes(q)
@@ -292,11 +310,13 @@ def main():
     parser.add_argument("--port", type=int, default=8781)
     parser.add_argument("--home", type=Path, default=Path.home() / ".tickerlight")
     parser.add_argument("--ollama", metavar="LOCAL_MODEL")
+    parser.add_argument("--opend-python", default=sys.executable, metavar="PYTHON")
     parser.add_argument("--device", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     server.runtime = Runtime(args.home / "state.json", args.ollama)
+    server.runtime.opend_python = args.opend_python
     server.runtime.want = args.device
     server.runtime.start()
     print(f"TickerLight → http://127.0.0.1:{server.server_port}", flush=True)
