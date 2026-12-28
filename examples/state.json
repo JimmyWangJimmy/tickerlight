@@ -1,0 +1,21 @@
+{
+  "source": "demo",
+  "watch": ["usNVDA", "hk00700", "sh600519", "sz300750", "usAAPL"],
+  "selected": "usNVDA",
+  "brightness": 52,
+  "quiet": false,
+  "delayed": false,
+  "voice": false,
+  "notify": false,
+  "rules": [
+    {
+      "id": "sample1",
+      "kind": "price",
+      "enabled": true,
+      "code": "usNVDA",
+      "field": "last",
+      "side": "down",
+      "value": 139.83
+    }
+  ]
+}
