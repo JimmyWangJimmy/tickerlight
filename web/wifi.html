@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无线连接 · TickerLight</title>
+<link rel="stylesheet" href="/terminal.css">
+<style>
+body{margin:0} .wrap{max-width:610px;width:90%}
+header{border-bottom:1px solid var(--hair)}
+h1{font-size:clamp(24px,5vw,32px);margin:10px 0;letter-spacing:-.7px}
+section{padding:26px 0 20px}
+aside{margin:14px 0 26px;background:#121d26;border-left:3px solid var(--a);padding:14px 16px}
+aside.ok{border-color:#53dbba}aside.ok b{color:#53dbba}
+p,small{color:#a6b6c0;line-height:1.7}aside p{margin:5px 0 0}
+label{display:block;margin:16px 0 8px}
+input,select{display:block;width:100%;border:1px solid #435260;background:#101820;border-radius:5px;padding:12px;cursor:text}
+select{cursor:pointer;margin-bottom:6px}
+[hidden]{display:none!important}
+button:disabled{opacity:.4;cursor:default}
+button.primary{padding:13px 20px;width:100%;margin:22px 0 8px;color:#18130c;background:#ffb458;font-weight:600;border-radius:5px}
+button.box{padding:7px 10px}
+details{padding:16px 0;border-top:1px solid #27343e}
+summary{color:#acc0cd;cursor:pointer}
+#err{color:#ffad79}
+#mode{color:#ffba6e;font:13px Menlo,monospace}
+a{color:#ffba6e}
+</style>
+<script src="/wifi.js" defer></script>
+<body><div class="wrap">
+<header><div class="logo row"><svg width="40" viewBox="0 0 46 34" fill="none"><path d="M2 20h9l5-14 8 22 6-17 4 9h9" stroke="#ffad47" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>TickerLight</div><a href="/terminal">返回投资终端 ↗</a></header>
+<section>
+<div id="mode">CARDPUTER-ADV　/　WI-FI</div>
+<h1>让掌机离开数据线</h1>
+<p>保持 USB 连接，选择与 Mac 同一局域网的 <b>2.4 GHz</b> 网络。Mac 可以用 5 GHz。请避开访客网络和需要网页登录的热点。</p>
+<aside role="status"><b id="state">正在检测掌机…</b><p id="msg">正在连接本机服务</p></aside>
+<form autocomplete="off" id="pair">
+<div class="bar"><b>Wi-Fi 名称</b><button type="button" class="box" id="scan">扫描附近网络</button></div>
+<select id="networks" aria-label="掌机扫描结果" hidden></select>
+<input id="ssid" required aria-label="Wi-Fi 名称" placeholder="也可以直接输入网络名称" maxlength="32" autocomplete="off" spellcheck="false">
+<label for="pw">Wi-Fi 密码</label>
+<input id="pw" autocomplete="new-password" type="password" required maxlength="63" placeholder="只在这里输入，无需发到聊天">
+<button class="primary" id="join" disabled>配对并验证连接</button>
+<small>密码经本机和 USB 传给掌机，应用不写入 Mac 配置或日志。验证成功后保存在掌机 Flash 内，未启用硬件加密。转赠设备前请清除配置。</small>
+</form>
+<p role="alert" id="err"></p>
+<div class="row"><button class="box" id="usb" hidden>切回 USB</button><button class="box" id="auto" hidden>启用无线重连</button><button class="box" id="clear" hidden>清除配网</button></div>
+</section>
+<details open><summary>拔线前检查</summary>
+<p>将掌机电源拨到 ON，确保电池有电。保持 Mac 唤醒，TickerLight 和 OpenD 继续运行。无线模式沿用机身麦克风、扬声器和按键。网络异常时插回 USB 即可恢复。</p></details>
+</div></body></html>

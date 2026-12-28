@@ -1,10 +1,35 @@
 # TickerLight
 
+**TickerLight OS for Cardputer-Adv** combines a handheld quote display with a host-side research workspace. The [desktop](http://127.0.0.1:8781/terminal) works on synthetic replay without hardware. [Mobile layout](docs/terminal-mobile.png).
+
+![Terminal running on synthetic quotes and example reminders](docs/terminal.png)
+
+Use keys 1–6 for quotes, indices, headlines, conversation, alerts and breadth. A/D change watch items. W/S change the chart interval or move the selection. Slash starts a ticker lookup. Hold G0 until LISTENING, then release to send. Enter confirms a visible alert preview and X cancels. Q toggles quiet mode. The paired host needs to stay awake for Wi-Fi, speech, quotes and notifications.
+
+The local Chinese Pi assistant compares up to four symbols, requests clarification when a follow-up is ambiguous and keeps selected context for ten minutes. The selected quote provider drives alerts. Requesting global indices, daily/weekly charts or multi-day price and volume analysis separately queries Tencent Finance with public instrument codes. Those series never enter the alert engine. News is headline evidence only. No order entry or account tools.
+
+
 [中文](README.md) · [Hardware](docs/board.md) · [Architecture](docs/design.md) · [MIT](LICENSE)
 
 A local watchlist with an optional USB status light. Track US, Hong Kong and mainland Chinese equities, set price crossings, schedule one-time events and filter public RSS/Atom headlines. The Chinese dashboard works without hardware or API keys.
 
+Ask a watchlist question in Chinese using G0 or the terminal command bar. The device shows a temporary chart with the answer. Say “返回原页” or press 0 to restore the dashboard. See [visual Q&A](docs/terminal.md#直接提问和看图).
+
 ![Synthetic replay in TickerLight](docs/dashboard.png)
+
+## Personal terminal
+
+**Local Pi Agent** uses the existing Qwen model to call read-only market, news, analysis and chart tools. Install Node.js 22.19+ and run `npm ci --prefix pi --ignore-scripts`. [Setup and limits](docs/agent.md#pi-agent-本地模式) (Chinese).
+
+**On-device research controls**　Press B to research QQQ against SPY. The Cardputer selects a review plan and keeps a ten-minute snapshot. OpenD, news and Qwen run on the paired host. Use N for peers, M for headlines, I for cached figures and V for speech. [Protocol and limits](docs/agent.md) (Chinese).
+
+**Watchlist briefings** surface unusual moves, volume and company headlines. Hold G0 and ask “今天有什么值得关注的”, then “消息后怎么走” for a before-and-after view. Automatic previews are silent. [Method and limits](docs/terminal.md#主动观察) (Chinese).
+
+Open the [local terminal](http://127.0.0.1:8781/terminal) after starting the service. Press / for the command list. Choose six views for the desktop and send any view to the Cardputer-Adv. The [terminal guide](docs/terminal.md) covers data sources, controls and calculations. Portfolio views use hypothetical weights. No brokerage account is accessed.
+
+## Cardputer-Adv
+
+The optional [Cardputer-Adv build](docs/cardputer.md) uses the device microphone, LCD and headphone or speaker output. Hold G0 until LISTENING, then speak and release. Local SenseVoice and Qwen inference runs on the Mac over USB or [paired Wi-Fi](docs/wifi.md). A / D change symbols, Q toggles quiet mode and X cancels. Standalone Stamp-S3A controls remain unchanged.
 
 ## Run
 
@@ -20,7 +45,7 @@ python3 -m venv .venv
 
 Open [localhost](http://127.0.0.1:8781). The default is a deterministic **synthetic replay**. Use the top source selector to opt into Futu OpenD, a fixed combination of providers, or read-only Tencent snapshots. Codes include US.NVDA, HK.00700, SH.600519 and SZ.300750. The service sends those symbols to the data provider. The public endpoints have no availability or timeliness guarantee. Quotes older than two minutes cannot trigger alerts unless you opt into a maximum delay of twenty minutes. Normal session windows do not model every holiday or early close.
 
-For **OpenD**, sign in to the local client on `127.0.0.1:11111`, install the optional SDK with `.venv/bin/python -m pip install -r requirements-opend.txt`, then start TickerLight. Alternatively pass `--opend-python` with the absolute path to an interpreter with that SDK. No trading unlock is needed. The service polls market states and snapshots approximately every 20 seconds. Intraday charts accumulate minute by minute from connection time without subscriptions or historical quota. Pure OpenD never falls back. Choosing 组合 explicitly routes US/HK to OpenD and Shanghai/Shenzhen to Tencent. Missing permissions, trading halts, unknown sessions and disconnections disable affected price alerts.
+For **OpenD**, sign in to the local client on `127.0.0.1:11111`, install the optional SDK with `.venv/bin/python -m pip install -r requirements-opend.txt`, then start TickerLight. Alternatively pass `--opend-python` with the absolute path to an interpreter with that SDK. No trading unlock is needed. The service polls market states and snapshots approximately every 20 seconds. Charts request same-day OpenD time series via bounded RT_DATA subscriptions (up to four symbols per batch). The quote context closes after each request. Collected snapshots remain available when minute data is missing. No historical K-line quota is used. Pure OpenD never falls back. Choosing 组合 explicitly routes US/HK to OpenD and Shanghai/Shenzhen to Tencent. Missing permissions, trading halts, unknown sessions and disconnections disable affected price alerts.
 
 Use 新建提醒 for alerts. Calendar times are Beijing time. Subscriptions and schedules run on the real clock, even in replay. Only public HTTPS feeds are supported. Leave the host running and awake. Configuration and the last 100 notifications stay under `~/.tickerlight`. Stop with Ctrl+C.
 

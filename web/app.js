@@ -228,6 +228,47 @@ $("watch").onclick = (e) => {
   }
 };
 const current = () => state.rows.find((q) => q.code === state.selected);
+let lastVoiceText = "",
+  lastVoiceAnswer = "",
+  pickedModel = false;
+function voicePanel(s) {
+  const v = s.talk,
+    el = $("talk");
+  el.hidden = !v || (!s.device.adv && !v.ready);
+  if (el.hidden) return;
+  if (v.ready && !pickedModel) model = true;
+  const status = {
+    idle: s.device.adv ? "按住 G0 说话 · 松开发送" : "设备未连接",
+    quiet: "免打扰已开启",
+    listen: "设备收音中 · 松开发送",
+    think: "本地 AI 正在思考",
+    hear: "正在识别语音",
+    speak: "设备正在播报",
+    wait: "正在加载本地模型",
+    off: "语音未启用",
+    error: "请重试",
+  };
+  const active = ["listen", "think", "hear", "speak"].includes(v.stage);
+  html(
+    "talk",
+    "<span>" +
+      esc(v.message || status[v.stage]) +
+      "</span>" +
+      (active ? '<button type="button" id="stopTalk">取消</button>' : ""),
+  );
+  if ($("stopTalk")) $("stopTalk").onclick = () => run("cancel");
+  if (v.latest) {
+    const m = v.latest;
+    if (m.id !== lastVoiceText) {
+      message(m.text, true);
+      lastVoiceText = m.id;
+    }
+    if (m.answer && lastVoiceAnswer !== m.id) {
+      message(m.answer, false, m.refs, m.ts, m.visual);
+      lastVoiceAnswer = m.id;
+    }
+  }
+}
 function render(s) {
   state = s;
   const q = current(),
@@ -323,6 +364,7 @@ function render(s) {
   html("connect", ico("usb", 14) + esc(s.device.status));
   $("connect").classList.toggle("mint", s.device.connected);
   feed();
+  voicePanel(s);
   brief();
   if (s.quiet && $("dismiss")) $("toast").hidden = true;
   if (s.alert && s.alert.id !== lastAlert && !s.quiet) {
@@ -333,7 +375,7 @@ function render(s) {
       11500,
     );
     $("dismiss").onclick = () => {
-      run("dismiss");
+      run("ack", { id: s.alert.id });
       $("toast").hidden = true;
     };
   }
@@ -657,18 +699,63 @@ function brief() {
   html(
     "model",
     ico("spark", 14) +
-      (model ? "Ollama" : "本地问答") +
+      (model ? (state.talk?.ready ? "本地 Qwen" : "Ollama") : "规则问答") +
       (state.model ? ico("chev", 12) : ""),
   );
   $("model").disabled = !state.model;
 }
-function message(text, mine) {
+function message(text, mine, refs = [], when = Date.now() / 1000, visual) {
   const msg = document.createElement("div");
   msg.className = mine ? "mine" : "answer";
-  if (!mine)
-    msg.innerHTML =
-      "<small>TickerLight · " + clock(Date.now() / 1000) + "</small>";
+  if (!mine) msg.innerHTML = "<small>TickerLight · " + clock(when) + "</small>";
   msg.append(document.createTextNode(text));
+  if (visual) {
+    const figure = document.createElement("figure"),
+      pic = document.createElement("img");
+    pic.src = "/api/visual/" + visual.id;
+    pic.alt = visual.title + " · " + visual.source;
+    pic.width = 240;
+    pic.height = 135;
+    pic.onerror = () => {
+      figure.textContent = "图表快照已过期，请重新提问。";
+    };
+    figure.append(pic);
+    const row = document.createElement("figcaption");
+    if (visual.draft) {
+      const ok = document.createElement("button");
+      ok.textContent = "确认" + visual.draft;
+      ok.onclick = async () => {
+        ok.disabled = true;
+        if (await run("confirm", { id: visual.id })) ok.textContent = "已创建";
+        else ok.disabled = false;
+      };
+      row.append(ok);
+    }
+    for (const q of [...visual.next, "返回原页"]) {
+      const b = document.createElement("button");
+      b.textContent = q;
+      b.onclick = () =>
+        ask(q === "返回原页" ? q : visual.code.slice(2) + " " + q);
+      row.append(b);
+    }
+    figure.append(row);
+    msg.append(figure);
+  }
+  for (const r of refs || []) {
+    if (!r.link?.startsWith("https://")) continue;
+    const a = document.createElement("a");
+    a.href = r.link;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent =
+      "↗ " +
+      r.site +
+      " · " +
+      clock(r.ts, "Asia/Shanghai", true) +
+      " 北京时间 · " +
+      r.title;
+    msg.append(a);
+  }
   $("messages").append(msg);
   $("chatBody").scrollTop = $("chatBody").scrollHeight;
 }
@@ -679,7 +766,8 @@ async function ask(text) {
   message(text, true);
   $("ask").querySelector("[type=submit]").disabled = true;
   try {
-    message((await api("ask", { text, model })).answer, false);
+    const reply = await api("ask", { text, model });
+    message(reply.answer, false, reply.refs, undefined, reply.visual);
   } catch (e) {
     message(e.message, false);
   } finally {
@@ -690,6 +778,8 @@ async function ask(text) {
 }
 $("clear").onclick = () => {
   $("messages").replaceChildren();
+  lastVoiceText = "";
+  run("clear");
 };
 $("ask").onsubmit = (e) => {
   e.preventDefault();
@@ -702,16 +792,20 @@ $("question").onkeydown = (e) => {
   }
 };
 $("model").onclick = () => {
+  pickedModel = true;
   model = !model;
   brief();
   toast(
     model
-      ? "仅将下一条起的提问发送给本机模型，不附带行情和新闻"
+      ? state.talk?.ready
+        ? "本地 Qwen · 上下文保留 10 分钟，新闻可查原文"
+        : "仅将提问发送给本机 Ollama"
       : "使用本地规则查询",
   );
 };
 for (let q of [
   "哪只涨幅最大？",
+  "看看日内回撤",
   "为什么亮灯？",
   "最近的提醒",
   "接下来有什么事件？",
@@ -841,7 +935,9 @@ $("settings").onclick = () => {
         ["quiet", "免打扰 · 保留记录，关闭灯光和声音"],
         ...(state.mac
           ? [
-              ["voice", "G0 短按时用 Mac 语音播报"],
+              ...(!state.device.adv && !state.talk?.ready
+                ? [["voice", "G0 短按时用 Mac 语音播报"]]
+                : []),
               ["notify", "使用 Mac 桌面通知"],
             ]
           : []),
@@ -861,7 +957,7 @@ $("settings").onclick = () => {
         invert: f.invert.value === "yes",
         quiet: f.quiet.checked,
         notify: !!f.notify?.checked,
-        voice: !!f.voice?.checked,
+        voice: f.voice?.checked ?? state.voice,
       },
       true,
     );
@@ -871,9 +967,12 @@ $("settings").onclick = () => {
 $("connect").onclick = () => {
   dialog(
     "连接行情灯",
-    "<p>Stamp-S3A · " +
+    (state.device.adv ? "<p>Cardputer-Adv · " : "<p>Stamp-S3A · ") +
       esc(state.device.status) +
-      "</p><p>用 USB 数据线连接已刷入 TickerLight 的模块。只匹配一台 Espressif USB JTAG 设备并核对 TL1 协议，不在这里刷写固件。</p><p>短按 G0 查看原因，长按 0.9 秒松开切换免打扰。断开服务 6 秒后自动熄灯。</p>" +
+      "</p><p>可通过 USB 或配对后的 Wi-Fi 连接，断开服务 6 秒后熄灯。<a href='/wifi'>配置 Wi-Fi ↗</a></p>" +
+      (state.device.adv
+        ? "<p>短按 G0 看提示，按住等屏幕显示 LISTENING 再提问，松开后在设备上播放。A / D 切换自选，Q 免打扰，X 取消。最长 15 秒。</p>"
+        : "<p>独立 Stamp-S3A 短按 G0 看提示，长按 0.9 秒松开切换免打扰。</p>") +
       (state.device.connected
         ? "<p>成功帧 " +
           state.device.frames +
@@ -894,6 +993,7 @@ $("add").onclick = () => {
   const list = [
     "usNVDA",
     "usAAPL",
+    "usQQQ",
     "hk00700",
     "sh600519",
     "sz300750",
@@ -910,7 +1010,7 @@ $("add").onclick = () => {
         input(
           "code",
           "",
-          "placeholder='US.NVDA / HK.00700 / SH.600519' maxlength='12'",
+          "placeholder='QQQ / US.NVDA / HK.00700 / SH.600519' maxlength='12'",
         ),
       ) +
       '<div class="buttons">' +
@@ -1014,7 +1114,18 @@ function ruleForm(r = {}, kind = r.kind || "price") {
           'type="number" step="any" placeholder="输入触发值"',
         ),
       ) +
-      '<p id="basis"></p><p>仅在两次有效报价之间越线时提醒。同一规则冷却 90 秒。切换行情来源后规则仍生效，请检查阈值。</p>';
+      field(
+        "越线后确认",
+        select(
+          "dwell",
+          ["0", "1", "3", "5", "10"].map((n) => [
+            n,
+            n === "0" ? "立即提醒" : "持续 " + n + " 分钟",
+          ]),
+          String(r.dwell || 0),
+        ),
+      ) +
+      '<p id="basis"></p><p>按有效快照判断，观察期间回落或失去报价会中止本轮。同一规则冷却 90 秒。切换行情来源后规则仍生效，请检查阈值。</p>';
   } else if (kind === "event") {
     const at = new Date(
       (pick("at", Date.now() / 1000 + 3600) + 8 * 3600) * 1000,
@@ -1124,4 +1235,14 @@ $("items").onclick = (e) => {
     $("del").onclick = () => run("delete", { id }, true);
   } else run(act, { id });
 };
-refresh();
+
+refresh().then(() => {
+  if (!state) return;
+  const target = location.hash.slice(1);
+  if (["new", "settings", "add"].includes(target)) $(target).click();
+  if (target.startsWith("rule-")) {
+    const rule = state.rules.find((r) => r.id === target.slice(5));
+    if (rule) ruleForm(rule);
+  }
+  if (target) history.replaceState(null, "", "/");
+});

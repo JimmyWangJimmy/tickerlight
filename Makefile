@@ -14,6 +14,8 @@ test:
 	mkdir -p output
 	$(CXX) -std=c++11 -Wall -Wextra -Werror tests/firmware.cpp -o output/test-firmware
 	./output/test-firmware
+	$(CXX) -std=c++17 -Wall -Wextra -Werror tests/edge.cpp -o output/test-edge
+	./output/test-edge
 
 firmware:
 	$(PY) -m platformio run -d firmware

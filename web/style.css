@@ -981,3 +981,54 @@ a {
     transition: none !important;
   }
 }
+
+#talk:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #162e30;
+  color: var(--mint);
+  font-size: 12px;
+}
+#talk button {
+  color: #ffbb88;
+}
+#messages a {
+  display: block;
+  font-size: 12px;
+  margin-top: 8px;
+  text-decoration: none;
+  line-height: 1.6;
+  color: #91c8fc;
+}
+#messages a:hover {
+  text-decoration: underline;
+}
+#messages figure {
+  margin: 10px 0 0;
+}
+#messages figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #334353;
+  border-radius: 6px;
+}
+#messages figcaption {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+#messages figcaption button {
+  font-size: 12px;
+  color: var(--mint);
+  padding: 4px 0;
+}
+#messages figcaption button:last-child {
+  margin-left: auto;
+  color: #96a6b7;
+}

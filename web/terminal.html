@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>投资终端 · TickerLight</title
+  ><link rel="stylesheet" href="/terminal.css" />
+  <script src="/terminal.js" defer></script>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="logo row">
+          <svg viewBox="0 0 46 34" fill="none">
+            <path
+              d="M2 20h9l5-14 8 22 6-17 4 9h9"
+              stroke="#ffad47"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          >TickerLight <small class="version">OS</small>
+        </div>
+        <form class="cmd">
+          <em>〉</em
+          ><input
+            id="q"
+            maxlength="500"
+            aria-label="问行情或输入终端命令"
+            autocomplete="off"
+            placeholder="查代码如 QQQ，或直接提问"
+          /><button aria-label="提问"><kbd>发送 ↵</kbd></button>
+        </form>
+        <div class="row">
+          <small id="link"></small><a href="/wifi">配网</a><a href="/">控制台</a
+          ><button class="box" data-a="source">数据源</button>
+        </div>
+      </header>
+    </div>
+    <div class="line" hidden><div class="tape wrap"></div></div>
+    <div class="wrap">
+      <section id="brief" aria-live="polite"></section>
+      <section id="cockpit" aria-label="掌机工作台"></section>
+      <div class="bar top"></div>
+      <aside id="radar" aria-label="主动观察"></aside>
+
+      <main></main>
+      <footer>
+        <div><span id="status"></span></div>
+        <div class="row">
+          <span class="hide">/ 指令　1–6 展开　X 返回　G0 语音</span
+          ><button data-a="reset">键位说明</button>
+        </div>
+      </footer>
+    </div>
+    <dialog></dialog>
+    <div id="toast"></div>
+  </body>
+</html>

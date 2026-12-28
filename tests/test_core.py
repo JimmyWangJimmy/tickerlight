@@ -41,6 +41,19 @@ class Rules(unittest.TestCase):
             {self.code: m.snapshot(self.code, "示例", price, 100, ts - age, 2)}, ts
         )
 
+    def test_closed_breath_and_selection(self):
+        self.send(100)
+        now = T + 7 * 3600
+        light = self.e.light(now)
+        self.assertEqual(light["mode"], 1)
+        self.assertEqual(light["peak"], [12, 17, 23])
+        self.assertEqual(light["period"], 4200)
+        reply = assistant.answer(self.e, "当前跟踪的是哪只股票，行情状态如何", now)
+        self.assertIn("SH.600519", reply)
+        self.assertIn("休市", reply)
+        self.e.configure("settings", dict(quiet=True), now)
+        self.assertEqual(self.e.light(now)["peak"], [0, 0, 0])
+
     def test_cross_recovery_cooldown(self):
         self.price()
         self.send(101)

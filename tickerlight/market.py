@@ -27,6 +27,7 @@ CATALOG = {
     "hk01810": ("小米集团", 40.52),
     "sh601318": ("中国平安", 52.05),
     "sz002594": ("比亚迪", 285.77),
+    "usQQQ": ("纳指100ETF", 500.0),
 }
 
 
@@ -34,7 +35,7 @@ def symbol(raw):
     code = str(raw).strip().replace(".", "").upper()
     if code.isalpha() and not code.startswith("US"):
         code = "US" + code
-    if not re.fullmatch(r"US[A-Z]{1,5}|HK[0-9]{5}|(?:SH|SZ)[0-9]{6}", code):
+    if not re.fullmatch(r"US[A-Z]{1,5}|HK[0-9]{5}|HK800000|(?:SH|SZ)[0-9]{6}", code):
         raise ValueError("请输入 US.NVDA、HK.00700、SH.600519 或 SZ.300750")
     return code[:2].lower() + code[2:]
 
@@ -121,6 +122,16 @@ def decode(body, codes):
             result[c] = snapshot(
                 c, f[1], float(f[3]), float(f[4]), ts, int(float(f[6]))
             )
+            start, high, low = map(float, (f[5], f[33], f[34]))
+            if (
+                0
+                < low
+                <= min(start, result[c]["last"])
+                <= max(start, result[c]["last"])
+                <= high
+                < 1e12
+            ):
+                result[c].update(open=start, high=high, low=low)
         except (IndexError, OverflowError, ValueError):
             continue
     return result

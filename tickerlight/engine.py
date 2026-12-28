@@ -67,7 +67,9 @@ def validate_rule(raw, watch, now):
         check(
             math.isfinite(val) and -100 <= val <= 1e7 and (field != "last" or val > 0)
         )
-        r.update(code=c, field=field, side=side, value=val)
+        dwell = int(raw.get("dwell", 0))
+        check(dwell in (0, 1, 3, 5, 10))
+        r.update(code=c, field=field, side=side, value=val, dwell=dwell)
     elif kind == "event":
         title, ts, lead = str(raw["title"]).strip(), int(raw["at"]), int(raw["lead"])
         check(
@@ -100,6 +102,7 @@ def rule_name(r):
         + ("上穿 " if r["side"] == "up" else "下穿 ")
         + f"{r['value']:g}"
         + ("" if r["field"] == "last" else "%")
+        + (f" 持续 {r['dwell']} 分钟" if r.get("dwell") else "")
     )
 
 
@@ -211,6 +214,21 @@ class Engine:
                 if r["side"] == "up"
                 else old[1] > threshold >= val
             )
+            dwell = r.get("dwell", 0)
+            if dwell:
+                beyond = val >= threshold if r["side"] == "up" else val <= threshold
+                pending = (
+                    (ts, old[1])
+                    if crossed
+                    else (old[3] if len(old) > 3 and beyond else None)
+                )
+                if not pending:
+                    continue
+                if ts - pending[0] < 60 * dwell:
+                    self.prev[rid] = (ts, val, now, pending)
+                    continue
+                crossed = True
+                old = (old[0], pending[1], old[2])
             if crossed and now - r.get("last_fire", -1000) >= 90:
                 r["last_fire"] = now
                 unit = "%" if r["field"] != "last" else ""
@@ -225,6 +243,7 @@ class Engine:
                     now,
                     self.source(c) + (" · 延迟" if state == "delayed" else ""),
                     c,
+                    published=ts,
                 )
 
     def tick(self, now):
@@ -380,7 +399,7 @@ class Engine:
         q = self.quotes.get(c)
         state = self.state(c, now)
         alert = self.active(now)
-        mode, rgb, period, text = 1, [102, 138, 170], 6500, LABEL[state]
+        mode, rgb, period, text = 1, [124, 182, 245], 4200, LABEL[state]
         gain = self.cfg["brightness"] * 0.52
         if self.cfg["quiet"]:
             mode, text = 0, "免打扰"
@@ -404,7 +423,9 @@ class Engine:
                 + f" {q['change']:+.2f}%"
             )
         else:
-            gain *= 0.22
+            # The firmware trough is 8% and channels round to integers.
+            # Leave enough dynamic range for a visible idle breath.
+            gain *= 0.90
         peak = [round(v * gain / 255) if mode else 0 for v in rgb]
         return dict(rgb=rgb, peak=peak, mode=mode, period=period, text=text)
 

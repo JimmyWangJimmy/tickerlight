@@ -22,7 +22,7 @@ def quote_line(e, c, now):
         f"{q['name']} {q['last']:,.2f} {unit}，较昨收 {q['change']:+.2f}%。{src} · {ts}"
     )
     if state not in VALID:
-        text += "，仅供回看，不触发价格提醒。"
+        text += "，最近快照仅供回看，不触发价格提醒。"
     elif state == "delayed":
         text += f"，延迟约 {int((now - q['ts']) / 60)} 分钟。"
     return text
@@ -87,6 +87,9 @@ def answer(e, text, now):
             r"(?<![A-Z0-9])(?:" + c[:2].upper() + r"\.?)?" + c[2:] + r"(?![A-Z0-9])", s
         ):
             matches.append(c)
+    if not matches and re.search("跟踪|正在看|选中|当前标的|盯的是", s):
+        c = e.cfg["selected"]
+        return f"当前跟踪 {c[:2].upper()}.{c[2:]}。" + quote_line(e, c, now)
     if re.search("自选|对比|比较|谁|哪些|排行|全部|哪个|哪只", s) and not matches:
         matches = sorted(
             e.cfg["watch"],

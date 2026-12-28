@@ -14,6 +14,7 @@
         <img src="/logo.svg" alt="" />TickerLight <small>行情灯</small>
       </div>
       <div class="actions">
+        <a href="/terminal" style="color:#ffb456;white-space:nowrap">投资终端 ↗</a>
         <button id="source" class="chip"></button>
         <button id="pause" class="icon" title="暂停演示"></button
         ><button id="quiet" title="免打扰"></button>
@@ -204,12 +205,13 @@
           <div id="brief"></div>
           <div id="messages" aria-live="polite"></div>
         </div>
+        <div id="talk" hidden aria-live="polite"></div>
         <div id="queries"></div>
         <form id="ask">
           <textarea
             id="question"
             maxlength="500"
-            placeholder="问问自选、异动或日程…"
+            placeholder="问行情，或说「给我看回撤」…"
             aria-label="提问"
             rows="2"
           ></textarea>

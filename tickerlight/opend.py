@@ -50,6 +50,17 @@ def decode(row, state):
         dt.timestamp(),
         int(row["volume"]),
     )
+    try:
+        start, low, high = (
+            float(row[k]) for k in ("open_price", "low_price", "high_price")
+        )
+        if 0 < low <= min(start, q["last"]) <= max(start, q["last"]) <= high < 1e12:
+            q.update(open=start, low=low, high=high)
+    except (TypeError, ValueError, KeyError, OverflowError):
+        pass
+    pe = row.get("pe_ttm_ratio")
+    if type(pe) in (float, int) and 0 < pe < 100000:
+        q["pe"] = pe
     if row.get("suspension") or row.get("sec_status") == "SUSPENDED":
         q["blocked"] = "halted"
     elif (
@@ -127,7 +138,7 @@ def worker(codes):
         return failed(codes, CONNECT)
 
 
-def read(codes, python=sys.executable):
+def read(codes, python=sys.executable, timeout=55):
     # The SDK may retry connections indefinitely. Bound it outside the HTTP process.
     try:
         result = subprocess.run(
@@ -135,7 +146,7 @@ def read(codes, python=sys.executable):
             input=json.dumps(codes),
             capture_output=True,
             text=True,
-            timeout=55,
+            timeout=timeout,
             check=True,
         )
         for line in reversed(result.stdout.splitlines()):

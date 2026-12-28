@@ -16,3 +16,11 @@ output/
 .idea/
 .ruff_cache/
 *.aiff
+*.pcm
+*.wav
+*.gguf
+*.onnx
+*.m4a
+models/
+
+node_modules/

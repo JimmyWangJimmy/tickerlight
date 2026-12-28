@@ -102,8 +102,9 @@ def load_backup(folder, serial):
     return data
 
 
-def release():
-    build = ROOT / "firmware/.pio/build/stamp-s3a"
+def release(target="stamp-s3a"):
+    guard(target in ("cardputer-adv", "stamp-s3a"), "Unknown target")
+    build = ROOT / "firmware/.pio/build" / target
     images = []
     for addr, name, limit in [
         (0, "bootloader", 0x8000),
@@ -140,6 +141,9 @@ def main():
     p.add_argument("action", choices=["backup", "install", "restore"])
     p.add_argument("--port", required=True)
     p.add_argument("--backup", type=Path)
+    p.add_argument(
+        "--target", choices=("cardputer-adv", "stamp-s3a"), default="stamp-s3a"
+    )
     args = p.parse_args()
     os.umask(0o077)
     found = [
@@ -153,7 +157,7 @@ def main():
     serial = found[0].serial_number.lower()
     if args.action != "backup":
         data = load_backup(args.backup, serial)
-        images = release() if args.action == "install" else [(0, data)]
+        images = release(args.target) if args.action == "install" else [(0, data)]
     with esptool.detect_chip(args.port) as rom:
         identify(rom, serial)
         if args.action == "backup":
@@ -161,6 +165,8 @@ def main():
             return
         if args.action == "install":
             esptool.verify_flash(rom, [(0, data)])
+            if all(data[a : a + len(raw)] == raw for a, raw in images[:2]):
+                images = images[2:]
         writer = rom.run_stub()
         esptool.attach_flash(writer)
         esptool.write_flash(writer, images)
