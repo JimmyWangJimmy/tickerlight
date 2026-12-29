@@ -4,13 +4,13 @@
 
 [English](README.en.md) · [硬件与恢复](docs/board.md) · [数据与规则](docs/design.md) · [参与开发](CONTRIBUTING.md)
 
-在投资终端顶部输入「给我看腾讯的走势」，再追问「那回撤呢」。G0 语音、控制台问答和掌机共用同一份临时图表。详见[对话看图](docs/terminal.md#直接提问和看图)。
+在[桌面控制台](http://127.0.0.1:8781/terminal#desk)的「随时问答」输入「给我看腾讯的走势」，再追问「那回撤呢」。G0 语音、控制台问答和掌机共用同一份临时图表。详见[对话看图](docs/terminal.md#直接提问和看图)。
 
 在本机跟踪美股、港股和沪深 A 股，设置价格异动、重要日程与新闻关键词。网页可以独立使用。接上 M5Stack Stamp-S3A 后，桌面上的一颗灯就能提示你何时回来看看。
 
 ![TickerLight OS 桌面终端，使用合成回放和示例规则](docs/terminal.png)
 
-[手机布局](docs/terminal-mobile.png) · [掌机键位和数据口径](docs/terminal.md) · [配对 Wi-Fi](docs/wifi.md) · [验收清单](docs/acceptance.md)
+[掌机体验截图](docs/handheld.png) · [手机布局](docs/terminal-mobile.png) · [掌机键位和数据口径](docs/terminal.md) · [配对 Wi-Fi](docs/wifi.md) · [验收清单](docs/acceptance.md)
 
 在 Cardputer-Adv 按 **1–6** 查看行情、全球、新闻、对话、提醒和情绪。按 **/** 输入代码，按住 **G0** 等待 LISTENING 后提问。掌机采音、显示和播报，配对主机执行模型、行情和新闻查询。无线使用也要保持主机在线。
 
@@ -24,7 +24,7 @@
 
 **主动观察** 会筛选自选中的价格异动、成交量变化与重要公司报道。按住 G0 问「今天有什么值得关注的」，再问「消息后怎么走」。[查看筛选逻辑、隐私和限制](docs/terminal.md#主动观察)。
 
-启动服务后，打开[本机终端](http://127.0.0.1:8781/terminal)。用 / 查找视图，点开一屏同步到掌机。支持市场广度、同市场比较、事件针、财务指标和假设压力测试等。详见[键位、数据和计算口径](docs/terminal.md)。
+启动服务后，点[桌面控制台](http://127.0.0.1:8781/terminal#desk)切换自选，悬停、触摸或用左右键逐点查看价量。点[掌机体验](http://127.0.0.1:8781/terminal#device)操作虚拟键盘、对照真实屏幕。进入[专业视图](http://127.0.0.1:8781/terminal#pro)后，用 / 查找视图，点开一屏同步到掌机。支持市场广度、同市场比较、事件针、财务指标和假设压力测试等。详见[键位、数据和计算口径](docs/terminal.md)。
 
 ## Cardputer-Adv 按住说话
 

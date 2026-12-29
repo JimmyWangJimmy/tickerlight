@@ -11,7 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import assistant, feeds, market, opend
+from . import assistant, feeds, history, intraday, market, opend
 from .device import Board
 from .wifi import Pairing
 from .terminal import Terminal, VIEWS, paint
@@ -119,19 +119,46 @@ class Runtime:
                     errors[c] = "腾讯报价不可用，请检查代码或连接"
         # Local chart cache is never processed as a new threshold observation.
         saved = {}
-        if self.chart_path and not old:
+        if self.chart_path and (len(old) < len(codes) or len(batch) < len(codes)):
             try:
                 saved = json.loads(self.chart_path.read_text()).get(mode, {})
-            except (ValueError, OSError):
+                if not isinstance(saved, dict):
+                    saved = {}
+            except (ValueError, OSError, AttributeError):
                 pass
         with self.lock:
             if gen != self.generation:
                 return
+            # Temporary quote failures must not evict a healthy minute cache.
+            snapshot = {c: saved[c] for c in codes if c in saved and c not in batch}
             for c, q in batch.items():
+                key = market.provider(mode, c), c
                 cached = old.get(c) or saved.get(c)
-                if cached and cached.get("ts", 0) > q["ts"]:
+                if not isinstance(cached, dict):
+                    cached = None
+                if cached and c not in old:
+                    # Keep display bars separate from live samples. A cold start
+                    # must not turn a chart crossing into an alert observation.
+                    if not intraday.restore(q, ["分时", cached.get("history")]):
+                        cached = {}
+                    chart = intraday.restore(q, cached.get("chart"))
+                    if chart:
+                        self.terminal.intraday.setdefault(key, chart)
+                if cached and (
+                    not isinstance(cached.get("ts"), (int, float))
+                    or cached["ts"] != cached["history"][-1][0]
+                    or cached["ts"] > q["ts"]
+                ):
                     cached = None
                 market.merge(q, cached)
+                snapshot[c] = dict(ts=q["ts"], history=q["history"])
+                chart = self.terminal.intraday.get(key)
+                if (
+                    chart
+                    and market.local(c, chart[1][-1][0]).date()
+                    == market.local(c, q["ts"]).date()
+                ):
+                    snapshot[c]["chart"] = chart
             self.e.errors = errors
             self.e.message = (
                 "" if len(batch) == len(codes) else "部分报价不可用，请检查代码或连接"
@@ -140,9 +167,6 @@ class Runtime:
         # Historical chart data is fetched independently in Terminal.backfill.
         # Only live snapshots participate in alert baselines and engine metrics.
         if self.chart_path and batch:
-            snapshot = {
-                k: dict(ts=q["ts"], history=q["history"]) for k, q in batch.items()
-            }
             try:
                 self.chart_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 tmp = self.chart_path.with_suffix(".tmp")
@@ -417,6 +441,21 @@ class Runtime:
             with self.lock:
                 return dict(answer=assistant.answer(self.e, text, time.time()))
         with self.lock:
+            if op == "bars":
+                # Explicit user choice only. Reuse the handheld cache and never
+                # route the chart response to the engine or price alerts.
+                code = data.get("code")
+                check(
+                    code == self.e.cfg["selected"]
+                    and data.get("period") in ("day", "week")
+                )
+                check(self.e.cfg["source"] != "demo", "演示仅提供分时")
+                pair = self.hand.charts.get(code)
+                if pair is None:
+                    return dict(pending=True)
+                check(pair and pair[0], "腾讯财经暂未返回有效日线")
+                rows = history.weekly(pair[0]) if data["period"] == "week" else pair[0]
+                return dict(rows=rows[-60:], source="腾讯财经 · " + pair[1])
             if op == "hand":
                 key = data.get("key")
                 if "find" in data:
@@ -551,6 +590,8 @@ class Handler(BaseHTTPRequestHandler):
             "/wifi": ("wifi.html", "text/html"),
             "/wifi.js": ("wifi.js", "text/javascript"),
             "/terminal": ("terminal.html", "text/html"),
+            "/workspace.js": ("workspace.js", "text/javascript"),
+            "/workspace.css": ("workspace.css", "text/css"),
             "/terminal.js": ("terminal.js", "text/javascript"),
             "/terminal.css": ("terminal.css", "text/css"),
             "/": ("index.html", "text/html"),

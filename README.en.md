@@ -1,10 +1,12 @@
 # TickerLight
 
-**TickerLight OS for Cardputer-Adv** combines a handheld quote display with a host-side research workspace. The [desktop](http://127.0.0.1:8781/terminal) works on synthetic replay without hardware. [Mobile layout](docs/terminal-mobile.png).
+**TickerLight OS for Cardputer-Adv** combines a handheld quote display with a host-side research workspace. The [desktop](http://127.0.0.1:8781/terminal) works on synthetic replay without hardware. [Mobile layout](docs/terminal-mobile.png) · [Handheld screenshot](docs/handheld.png).
 
 ![Terminal running on synthetic quotes and example reminders](docs/terminal.png)
 
-Use keys 1–6 for quotes, indices, headlines, conversation, alerts and breadth. A/D change watch items. W/S change the chart interval or move the selection. Slash starts a ticker lookup. Hold G0 until LISTENING, then release to send. Enter confirms a visible alert preview and X cancels. Q toggles quiet mode. The paired host needs to stay awake for Wi-Fi, speech, quotes and notifications.
+In the [desktop workspace](http://127.0.0.1:8781/terminal#desk), hover, touch or focus the chart and use the arrow keys to inspect price and volume. The [handheld workspace](http://127.0.0.1:8781/terminal#device) mirrors the local screen. Its keys send real navigation actions, while the on-screen G0 opens a text prompt and never records audio. The [professional workspace](http://127.0.0.1:8781/terminal#pro) contains the customizable chart grid.
+
+On the handheld, use keys 1–6 for quotes, indices, headlines, conversation, alerts and breadth. A/D change watch items. W/S change the chart interval or move the selection. Slash starts a ticker lookup. Hold G0 until LISTENING, then release to send. Enter confirms a visible alert preview and X cancels. Q toggles quiet mode. The paired host needs to stay awake for Wi-Fi, speech, quotes and notifications.
 
 The local Chinese Pi assistant compares up to four symbols, requests clarification when a follow-up is ambiguous and keeps selected context for ten minutes. The selected quote provider drives alerts. Requesting global indices, daily/weekly charts or multi-day price and volume analysis separately queries Tencent Finance with public instrument codes. Those series never enter the alert engine. News is headline evidence only. No order entry or account tools.
 

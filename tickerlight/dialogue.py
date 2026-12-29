@@ -119,6 +119,14 @@ def relevant(items, keywords, now, limit=3):
             or BAD.search(title + site)
         ):
             continue
+        # Avoid fruit prices and commodity futures on the Apple equity chart.
+        if "AAPL" in keywords and not re.search(
+            r"AAPL|苹果公司|iPhone|苹果手机", title, re.I
+        ):
+            if re.search(
+                r"水果|果农|苹果期货|红富士|[个只颗斤]苹果|苹果[汁醋园树]", title
+            ):
+                continue
         if not any(
             (
                 re.search(r"(?<![A-Z0-9])QQQ(?![A-Z0-9])", title, re.I)

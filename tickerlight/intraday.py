@@ -152,6 +152,35 @@ def fetch(codes, ref, python, stamps=None, timeout=45):
     return {}, {}
 
 
+def restore(q, chart):
+    """Recover only this provider's complete, well-formed rows for the quote day."""
+    if not isinstance(chart, list) or len(chart) != 2:
+        return None
+    kind, rows = chart
+    if (
+        kind not in ("分时", "1分K")
+        or not isinstance(rows, list)
+        or not 0 < len(rows) <= 400
+    ):
+        return None
+    day = market.local(q["code"], q["ts"]).date()
+    previous = 0
+    for row in rows:
+        if (
+            not isinstance(row, list)
+            or len(row) != 3
+            or not all(type(x) in (int, float) for x in row)
+        ):
+            return None
+        t, price, volume = row
+        if not (previous < t <= q["ts"] and 0 < price < 1e12 and 0 <= volume < 1e20):
+            return None
+        if market.local(q["code"], t).date() != day:
+            return None
+        previous = t
+    return kind, rows
+
+
 def regular(code, dt):
     m = dt.hour * 60 + dt.minute
     if dt.weekday() >= 5:

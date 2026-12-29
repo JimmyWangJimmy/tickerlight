@@ -1,8 +1,10 @@
 import base64
+import tempfile
 import time
 import unittest
 import zlib
-from unittest.mock import Mock
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 from tickerlight import terminal as t, research, market, intraday
 from tickerlight.__main__ import Runtime
@@ -73,10 +75,84 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(list(r["minute_volume"].values()), [90, 20])
         self.assertEqual(r["missing"], 0)
         self.assertIn("3 个", pages["DD"].note)
+        # The desktop plot must use the same enriched series, but not
+        # guess a volume for the first point or across missing minutes.
+        view = self.terminal.view()
+        self.assertEqual(
+            [v[1:3] for v in view["graph"]], [[99, None], [105, 90], [110, 20]]
+        )
+        self.terminal.intraday["tencent", code][1].pop(2)
+        gap = self.terminal.view()["graph"]
+        self.assertEqual(gap[-1][3] - gap[0][3], 2)
+        self.assertIsNone(gap[-1][2])
         self.assertEqual(len(q["history"]), 2)
         self.assertNotIn("minute_volume", q)
         self.assertFalse(self.e.alerts)
         self.assertFalse(self.e.prev)
+
+    def test_chart_cache_survives_restart_outside_alert_history(self):
+        code = "usNVDA"
+        now = (
+            market.local(code, time.time())
+            .replace(hour=11, minute=5, second=0)
+            .timestamp()
+        )
+        bars = [[now - 120, 99, 100], [now - 60, 111, 200]]
+        quote = market.snapshot(code, "Test", 103, 100, now, 300)
+
+        def read(*_):
+            return {code: dict(quote)}, {}
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("tickerlight.opend.read", read),
+        ):
+            path = Path(folder) / "state.json"
+            for first in (True, False):
+                rt = Runtime(path)
+                rt.e.configure("source", {"value": "opend"}, now)
+                if first:
+                    rt.terminal.intraday["opend", code] = ("1分K", bars)
+                rt.refresh()
+                self.assertEqual(rt.terminal.intraday["opend", code], ("1分K", bars))
+                self.assertEqual(len(rt.e.quotes[code]["history"]), 1)
+                self.assertFalse(rt.e.alerts)
+                self.assertEqual(rt.chart_path.stat().st_mode & 0o777, 0o600)
+        for bad in (
+            None,
+            [],
+            ["分时", bars[::-1]],
+            ["分时", [[now + 60, 1, 1]]],
+            ["分时", [[now - 86400, 1, 1]]],
+        ):
+            self.assertIsNone(intraday.restore(quote, bad))
+
+    def test_desktop_bars_are_explicit_and_read_only(self):
+        self.rt.hand.charts.get = load = Mock(return_value=None)
+        code = self.e.cfg["selected"]
+        args = {"code": code, "period": "week"}
+        with self.assertRaises(ValueError):
+            self.rt.action("bars", args)
+        self.e.configure("source", {"value": "mixed"}, time.time())
+        for bad in ({"code": "usOTHER"}, {"period": "month"}):
+            with self.assertRaises(ValueError):
+                self.rt.action("bars", {**args, **bad})
+        load.assert_not_called()
+        self.assertTrue(self.rt.action("bars", args)["pending"])
+        load.assert_called_once_with(code)
+        bars = [
+            ["2026-06-22", 110, 102, 111, 100, 5],
+            ["2026-06-23", 103, 110, 114, 101, 10],
+        ]
+        load.return_value = (bars, "前复权")
+        self.assertEqual(
+            self.rt.action("bars", args)["rows"],
+            [["2026-06-23", 110, 110, 114, 100, 15]],
+        )
+        self.assertEqual(
+            self.rt.action("bars", {**args, "period": "day"})["rows"], bars
+        )
+        self.assertFalse(self.e.quotes or self.e.alerts or self.e.prev)
 
     def test_open_d_close_and_lunch(self):
         code = "usQQQ"

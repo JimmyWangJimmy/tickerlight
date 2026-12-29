@@ -1050,7 +1050,22 @@ class Terminal:
             row["minutes"] = intraday.axis(
                 row["code"], [int(x[0] // 60) for x in row["history"][-90:]]
             )
+        selected = next(r for r in s["rows"] if r["code"] == s["selected"])
+        points = selected["history"]
+        ticks = [int(p[0] // 60) for p in points]
+        axis = intraday.axis(s["selected"], ticks)
+        volumes = selected.get("minute_volume")
+        graph = []
+        for i, (ts, price, total) in enumerate(points):
+            volume = None
+            if i and ticks[i] - ticks[i - 1] == 1:
+                if volumes is not None:
+                    volume = volumes.get(ticks[i])
+                elif total >= points[i - 1][2]:
+                    volume = total - points[i - 1][2]
+            graph.append([ts, price, volume, axis[i]])
         return dict(
+            graph=graph,
             hand=self.rt.hand.view(),
             alerts=[
                 dict(
@@ -1058,6 +1073,8 @@ class Terminal:
                     name=r["name"],
                     enabled=r["enabled"],
                     code=r.get("code", ""),
+                    kind=r["kind"],
+                    lead=r.get("lead", 0),
                 )
                 for r in s["rules"]
             ],
@@ -1088,6 +1105,8 @@ class Terminal:
                         "code",
                         "provider",
                         "change",
+                        "prev",
+                        "zone",
                         "state",
                         "last",
                         "ts",
@@ -1104,7 +1123,15 @@ class Terminal:
             ],
             device={
                 k: s["device"].get(k)
-                for k in ("connected", "lcd", "bitmap", "shown", "errors", "transport")
+                for k in (
+                    "connected",
+                    "lcd",
+                    "bitmap",
+                    "shown",
+                    "errors",
+                    "transport",
+                    "volume",
+                )
             },
             pages={
                 key: dict(

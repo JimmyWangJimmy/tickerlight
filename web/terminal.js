@@ -83,8 +83,8 @@ async function refresh(force = false) {
         ? "演示回放"
         : state.device.connected
           ? state.device.transport === "wifi"
-            ? "● Wi-Fi 已连接"
-            : "● USB 已连接"
+            ? "Wi-Fi 已连接"
+            : "USB 已连接"
           : "仅网页";
     $("#status").textContent =
       state.problem ||
@@ -102,9 +102,10 @@ async function refresh(force = false) {
     if (waiting && state.agent?.ready && state.agent.stage !== "待命") {
       $("#brief").textContent = "QQQ 研究中　·　" + state.agent.stage + "…";
     }
-    cockpit(state);
-    radarBar(state);
+    document.body.classList.remove("disconnected");
     showBrief(state);
+    workspace(state);
+    radarBar(state);
     if (
       force ||
       (token !== last && !document.activeElement.matches("select,input"))
@@ -113,7 +114,8 @@ async function refresh(force = false) {
       last = token;
     }
   } catch (e) {
-    $("#link").textContent = "离线";
+    document.body.classList.add("disconnected");
+    $("#link").textContent = "已断开 · 旧快照";
     $("#status").textContent = "已断开服务 · 屏幕为旧快照";
     $("main").style.opacity = ".5";
     last = "";
@@ -317,6 +319,7 @@ function showBrief(s) {
   briefToken = token;
   panel.replaceChildren();
   if (!v) return;
+  $("#question").textContent = "";
   const citations = v.refs
     .filter((r) => /^https:\/\//i.test(r.link || ""))
     .map(
@@ -397,18 +400,23 @@ function showBrief(s) {
 async function askDesk(text) {
   if (waiting || !text.trim()) return;
   waiting = true;
+  revealChat();
   const panel = $("#brief");
+  $("#question").textContent = text;
   panel.textContent = "正在核对数据和图表…";
   briefToken = "";
   try {
     const reply = await api("ask", { text, model: useModel });
     waiting = false;
+    logAnswer(text, reply);
     if (reply.visual) {
+      $("#question").textContent = "";
       await refresh(true);
     } else {
       panel.replaceChildren();
       const p = document.createElement("p");
       p.textContent = reply.answer;
+      p.className = "reply";
       panel.append(p);
       panel.insertAdjacentHTML("beforeend", btn("return", "返回盯盘 ×", "box"));
       briefToken =
@@ -423,6 +431,8 @@ async function askDesk(text) {
   } catch (e) {
     waiting = false;
     panel.textContent = e.message;
+  } finally {
+    if (pane === "desk") revealChat();
   }
 }
 function render() {
@@ -578,7 +588,10 @@ async function action(a) {
   let [op, v] = a.split(":"),
     ids = list();
   try {
+    if (await workstationAction(op, v)) return;
     if (op === "pad") {
+      if (v === "!" && data.visual?.draft && !data.hand.overlay)
+        return action("confirm:" + data.visual.id);
       await api("hand", { key: v, shown: data.hand.checksum });
       focus = "";
       actual = false;
@@ -621,6 +634,7 @@ async function action(a) {
       return refresh(true);
     }
     if (op === "draft") {
+      revealChat();
       const code = v || data.selected;
       const r = data.rows.find((r) => r.code === code);
       $("#q").value =
@@ -634,6 +648,7 @@ async function action(a) {
     }
     if (op === "agent") return askDesk("QQQ研究简报");
     if (op === "read") {
+      dialog.close();
       await api("edge", { action: "read" });
       msg("掌机准备朗读，轻按 G0 可打断");
       return refresh(true);
@@ -665,7 +680,7 @@ async function action(a) {
       await refresh(true);
       if (op === "story") {
         dialog.close();
-        window.scrollTo(0, 0);
+        revealChat();
       } else if (open) inbox();
       return;
     }
@@ -676,6 +691,7 @@ async function action(a) {
           : data.visual.code.slice(2) + " ") + data.visual.next[+v],
       );
     if (op === "return") {
+      $("#question").textContent = "";
       await api("dismiss", {});
       briefToken = "";
       $("#brief").replaceChildren();
@@ -705,12 +721,12 @@ async function action(a) {
               "</small></p>",
           )
           .join("") +
-          "<p>报价选 OpenD 时，快照及价格提醒不自动换源。全球页独立向腾讯财经请求 sh000001、sz399001、hkHSI、us.IXIC、us.INX、us.DJI。日周 K 和区间量价（含五日）会发送所查标的代码，美股先核对挂牌后缀，例如 usQQQ → usQQQ.OQ。这些研究数据不触发价格提醒。</p><p>美港分时按报价来源查询，未返回时仅展示已采集快照。休市仅供复盘。财务仅取自 OpenD，利率取自美国财政部，新闻为相关标题。仅展示可获得的数据，不访问交易账户。未计算汇率。时间为浏览器本地时间。</p>",
+          "<p>报价选 OpenD 时，快照及价格提醒不自动换源。全球页独立向腾讯财经请求 sh000001、sz399001、hkHSI、us.IXIC、us.INX、us.DJI。日周 K 和区间量价（含五日）会发送所查标的代码，美股先核对挂牌后缀，例如 usQQQ → usQQQ.OQ。这些研究数据不触发价格提醒。</p><p>分时按报价来源补齐，未返回时仅展示已采集快照。休市仅供复盘。财务仅取自 OpenD，利率取自美国财政部，新闻为相关标题。仅展示可获得的数据，不访问交易账户。未计算汇率。时间为浏览器本地时间。</p>",
       );
     if (op === "reset")
       return modal(
         "实体键位",
-        "<p>B 研究 QQQ，N 同期对照，M 相关新闻，I 回看本地缓存，V 朗读，X 返回。掌机 1–6 为行情、全球、新闻、对话、提醒、情绪，W / S 切周期或翻页，A / D 切自选。/ 输入代码，回车确认。0 切回专业报价，7–9 为跨市场、量能、事件针。事件页 A / D 选针，Z 局部放大，X 返回。Q 静音，− / = 音量。按住 G0 提问，松开提交。</p><p>点桌面视图可同步到掌机。组合页只测算同市场自选的假设权重。</p>",
+        "<p>B 研究 QQQ，N 同期对照，M 相关新闻，I 回看本地缓存，V 朗读，X 返回。掌机 1–6 为行情、全球、新闻、对话、提醒、情绪，W / S 切周期或翻页，A / D 切自选。/ 输入代码，回车确认。0 切回专业报价，7–9 为跨市场、量能、事件针。事件页 A / D 选针，Z 局部放大，X 返回。Q 静音，− / = 音量。按住 G0 提问，松开提交。</p><p>桌面控制台 A / D 切自选，W / S 切分时、日 K、周 K，图上按左右键逐点查看。1–6 进入掌机体验，按 / 查专业指令。点击专业视图可同步到掌机。组合页只测算同市场自选的假设权重。</p>",
       );
     if (op === "pin")
       return home().includes(focus) ? msg("已在桌面") : library(-1, true);
@@ -749,6 +765,7 @@ async function action(a) {
       op = "open";
     }
     if (op === "open" || op === "send") {
+      setPane("pro");
       if (op === "open") {
         focus = v;
         actual = false;
@@ -786,7 +803,10 @@ $(".cmd").onsubmit = async (e) => {
       事件针: "EVT",
       热力图: "MAP",
     }[k];
-  if (parts.length === 1 && r) id = "QTE";
+  if (parts.length === 1 && r) {
+    $("#q").value = "";
+    return action("select:" + r.code);
+  }
   if (
     !Object.hasOwn(data.pages, id) ||
     parts.length > 2 ||
@@ -825,10 +845,12 @@ document.onkeydown = (e) => {
     e.metaKey ||
     e.ctrlKey ||
     e.altKey ||
-    e.target.matches("input,select")
+    e.target.matches("input,textarea,select") ||
+    (e.key === "Enter" && e.target.closest("button,a"))
   )
     return;
   let k = e.key.toLowerCase();
+  if (workspaceKey(k, e)) return;
   if (k === "/") {
     e.preventDefault();
     library();
@@ -855,13 +877,17 @@ function spark(r, color) {
     low = Math.min(...a),
     span = Math.max(...a) - low,
     duration = times.at(-1) - times[0];
-  const path = a.map((v, i) => {
-    const x = duration ? (times[i] - times[0]) / duration : i / (a.length - 1);
-    const y = span ? 24 - (22 * (v - low)) / span : 13;
-    const start = !i || times[i] - times[i - 1] > 1;
-    const pos = (1 + 70 * x).toFixed(1) + " " + y.toFixed(1);
-    return (start ? "M" + pos + "h0" : "L" + pos);
-  }).join(" ");
+  const path = a
+    .map((v, i) => {
+      const x = duration
+        ? (times[i] - times[0]) / duration
+        : i / (a.length - 1);
+      const y = span ? 24 - (22 * (v - low)) / span : 13;
+      const start = !i || times[i] - times[i - 1] > 1;
+      const pos = (1 + 70 * x).toFixed(1) + " " + y.toFixed(1);
+      return start ? "M" + pos + "h0" : "L" + pos;
+    })
+    .join(" ");
   return (
     '<svg viewBox="0 0 74 26" aria-hidden="true"><path fill="none" stroke="' +
     color +
@@ -869,184 +895,6 @@ function spark(r, color) {
     path +
     '"/></svg>'
   );
-}
-function cockpit(s) {
-  const el = $("#cockpit"),
-    h = s.hand;
-  if (!h) return;
-  const v = s.visual,
-    connected = s.device.connected,
-    display = h.overlay || (!v && h.enabled);
-  const syncing = connected && display && s.device.shown !== h.checksum;
-  const show = display
-    ? "/api/lcd?v=" + h.checksum
-    : v
-      ? "/api/visual/" + v.id
-      : "/api/frame/" + s.options.page + "?v=" + s.pages[s.options.page].image;
-  const rows = s.rows
-    .map((r) => {
-      const color =
-        (r.state === "demo" || r.state === "fresh") && r.change && !r.error
-          ? r.change > 0 !== s.invert
-            ? "#55deb2"
-            : "#ff746b"
-          : "#a6a8a9";
-      return btn(
-        "select:" + r.code,
-        "<span>" +
-          esc(r.name) +
-          "<small>" +
-          esc(r.code.slice(2)) +
-          " · " +
-          esc(states[r.state]) +
-          "</small></span>" +
-          spark(r, color) +
-          "<strong>" +
-          (r.last == null ? "—" : r.last.toFixed(2)) +
-          '<small style="color:' +
-          color +
-          '">' +
-          (r.change == null
-            ? "—"
-            : (r.change > 0 ? "+" : "") + r.change.toFixed(2) + "%") +
-          "</small></strong>",
-        "ticker " + (r.code === s.selected ? "picked" : ""),
-      );
-    })
-    .join("");
-  const rules = s.alerts
-    .map(
-      (r) =>
-        '<div class="rule"><b>' +
-        esc((r.code ? r.code.slice(2) + " " : "") + r.name) +
-        "</b><div>" +
-        btn("toggle:" + r.id, r.enabled ? "暂停" : "启用") +
-        '<a href="/#rule-' +
-        r.id +
-        '">编辑</a>' +
-        btn("delete:" + r.id, "删除") +
-        "</div></div>",
-    )
-    .join("");
-  const refs = (h.page === 3 && h.refs?.length ? h.refs : s.headlines)
-    .filter((x) => /^https:\/\//i.test(x.link || ""))
-    .map(
-      (x) =>
-        '<a class="headline" target="_blank" rel="noreferrer" href="' +
-        esc(x.link) +
-        '">' +
-        esc(x.title) +
-        " ↗<small>" +
-        esc(x.site) +
-        " · " +
-        esc(hkTime(x.ts)) +
-        "</small></a>",
-    )
-    .join("");
-  const status = !connected
-    ? "画面预览"
-    : syncing
-      ? "同步中"
-      : s.device.shown === (display ? h.checksum : v?.checksum)
-        ? "已显示"
-        : "已连接";
-  const research = s.pages[s.options.page];
-  const row = s.rows.find((r) => r.code === s.selected);
-  const coverage = display && h.page === 1 && h.period === "分时" && !h.overlay &&
-    row?.minute_kind && row.points && h.note.includes("A/D")
-    ? row.provider + " · " + row.minute_kind + " " + row.points + " 点" +
-      (row.missing ? " · 缺 " + row.missing + " 分钟" : "") + "　"
-    : "";
-  const caption = display ? coverage + (coverage ? h.note.split(" · ").at(-1) : h.note) : v ? v.source : research.note;
-  const content =
-    '<div class="station"><div class="bar"><h2>自选行情 <small>' +
-    s.rows.length +
-    '</small></h2><a href="/#add">＋ 管理</a></div><div class="tickers">' +
-    rows +
-    '</div><div class="bar light-controls">' +
-    btn("quiet", h.quiet ? "解除静音" : "免打扰", "box") +
-    (s.model
-      ? btn("local", useModel ? s.model : "规则问答", "box")
-      : "<small>本地规则</small>") +
-    "</div></div>" +
-    '<div class="console"><div class="bar pages">' +
-    h.names
-      .map((n, i) =>
-        btn(
-          "pad:" + (i + 1),
-          "<small>" + (i + 1) + "</small> " + n,
-          display && h.page === i + 1 ? "active" : "",
-        ),
-      )
-      .join("") +
-    "</div>" +
-    '<div class="screen ' +
-    (oneToOne ? "native" : "") +
-    '"><img alt="掌机画面" width="240" height="135" src="' +
-    esc(show) +
-    '"></div>' +
-    '<div class="bar pad">' +
-    btn("pad:a", "A ‹") +
-    btn("pad:d", "D ›") +
-    btn("pad:w", "W ↑") +
-    btn("pad:s", "S ↓") +
-    btn("pad:!", "回车 ↵") +
-    btn("pad:x", "X 返回") +
-    btn("original", oneToOne ? "放大" : "1:1") +
-    "</div>" +
-    '<div class="bar caption"><small>' +
-    '<b>' +
-    esc(status + (display || v ? "" : " · " + research.title)) +
-    "</b>　" +
-    esc(caption) +
-    "</small>" +
-    btn("reset", "键位") +
-    "</div></div>" +
-    '<div class="side"><div class="bar"><h2>提醒规则 <small>' +
-    s.alerts.length +
-    '</small></h2><a href="/#new" class="solid">＋ 新建</a></div>' +
-    (s.notice
-      ? '<div class="notice">' +
-        esc(s.notice.title + " · " + s.notice.body) +
-        btn("ack:" + s.notice.id, "已处理", "box") +
-        "</div>"
-      : "") +
-    '<div class="rules">' +
-    (rules || "<small>还没有监测条件</small>") +
-    "</div>" +
-    btn("draft:" + s.selected, "＋ 现价上浮 2% 时提醒", "preset") +
-    '<div class="bar"><h2>相关报道</h2><small>近 24 小时</small></div><div class="news">' +
-    (refs ||
-      "<small>" +
-        (s.source === "demo" ? "演示不混入真实资讯" : "暂无匹配的公开标题") +
-        "</small>") +
-    "</div></div>";
-  if (content !== el._content || el._width !== el.clientWidth) {
-    el._width = el.clientWidth;
-    const scroll = [...el.querySelectorAll(".tickers,.rules,.news")].map(
-      (x) => x.scrollTop,
-    );
-    const left = el.querySelector(".tickers")?.scrollLeft || 0;
-    el.innerHTML = content;
-    const list = el.querySelector(".tickers");
-    const active = list.querySelector(".picked");
-    list.scrollLeft = left;
-    if (
-      (el.dataset.code !== s.selected || !el.dataset.compact) &&
-      active &&
-      list.scrollWidth > list.clientWidth
-    ) {
-      list.scrollLeft +=
-        active.getBoundingClientRect().left - list.getBoundingClientRect().left;
-    }
-    el.dataset.compact = list.scrollWidth > list.clientWidth ? "1" : "";
-    el.dataset.code = s.selected;
-    el._content = content;
-    el.querySelectorAll(".tickers,.rules,.news").forEach(
-      (x, i) => (x.scrollTop = scroll[i] || 0),
-    );
-  }
-  el.hidden = !!focus || (!!v && !h.overlay);
 }
 refresh();
 setInterval(() => {

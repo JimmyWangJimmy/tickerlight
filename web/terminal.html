@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="zh-CN">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>投资终端 · TickerLight</title
-  ><link rel="stylesheet" href="/terminal.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TickerLight OS · 投资终端</title>
+  <link rel="icon" href="/logo.svg" />
+  <link rel="stylesheet" href="/terminal.css" />
+  <link rel="stylesheet" href="/workspace.css" />
+  <script src="/workspace.js" defer></script>
   <script src="/terminal.js" defer></script>
-  <body>
-    <div class="wrap">
-      <header>
-        <div class="logo row">
-          <svg viewBox="0 0 46 34" fill="none">
+  <body data-pane="desk">
+    <header class="mast">
+      <div class="wrap">
+        <a class="logo" href="/terminal"
+          ><svg viewBox="0 0 46 34" fill="none" aria-hidden="true">
             <path
               d="M2 20h9l5-14 8 22 6-17 4 9h9"
               stroke="#ffad47"
@@ -18,41 +20,130 @@
               stroke-linecap="round"
               stroke-linejoin="round"
             /></svg
-          >TickerLight <small class="version">OS</small>
+          >TickerLight <span>OS</span></a
+        >
+        <nav aria-label="切换工作区" id="tabs">
+          <button data-a="pane:device">掌机体验</button
+          ><button data-a="pane:desk" aria-current="page">桌面控制台</button
+          ><button data-a="pane:pro">专业视图</button>
+        </nav>
+        <div class="row utilities">
+          <small id="link">连接中</small
+          ><button class="box" data-a="preferences">设置</button>
         </div>
-        <form class="cmd">
-          <em>〉</em
-          ><input
-            id="q"
-            maxlength="500"
-            aria-label="问行情或输入终端命令"
-            autocomplete="off"
-            placeholder="查代码如 QQQ，或直接提问"
-          /><button aria-label="提问"><kbd>发送 ↵</kbd></button>
-        </form>
-        <div class="row">
-          <small id="link"></small><a href="/wifi">配网</a><a href="/">控制台</a
-          ><button class="box" data-a="source">数据源</button>
-        </div>
-      </header>
-    </div>
-    <div class="line" hidden><div class="tape wrap"></div></div>
+      </div>
+    </header>
     <div class="wrap">
-      <section id="brief" aria-live="polite"></section>
-      <section id="cockpit" aria-label="掌机工作台"></section>
-      <div class="bar top"></div>
-      <aside id="radar" aria-label="主动观察"></aside>
-
-      <main></main>
-      <footer>
-        <div><span id="status"></span></div>
+      <div id="deskbar" class="bar">
         <div class="row">
-          <span class="hide">/ 指令　1–6 展开　X 返回　G0 语音</span
+          <h1>自选行情</h1>
+          <time id="wall"></time>
+        </div>
+        <div class="row">
+          <button data-a="source" id="provider"></button
+          ><button data-a="inbox" id="reports" class="box">主动观察</button
+          ><button class="solid" data-a="newrule">＋ 创建提醒</button>
+        </div>
+      </div>
+      <div id="workspace">
+        <aside id="strip">
+          <div class="bar">
+            <h2>关注列表 <small id="count"></small></h2>
+            <button data-a="manage">管理</button>
+          </div>
+          <div id="stocks"></div>
+          <div class="bar device-label">
+            <h2>设备预览</h2>
+            <button data-a="pane:device">打开 ↗</button>
+          </div>
+          <button
+            data-a="pane:device"
+            class="desktop-preview"
+            aria-label="打开掌机体验"
+          >
+            <img id="mini" alt="掌机画面" width="240" height="135" />
+          </button>
+          <div class="bar device-foot">
+            <small id="volume"></small
+            ><button class="box" id="quiet" data-a="quiet">免打扰</button>
+          </div>
+        </aside>
+        <section id="centre">
+          <div id="market">
+            <div class="bar">
+              <h2 id="instrument">正在获取行情</h2>
+              <div id="periods">
+                <button data-a="period:live" aria-pressed="true">分时</button
+                ><button data-a="period:day">日 K</button
+                ><button data-a="period:week">周 K</button>
+              </div>
+            </div>
+            <div id="value"></div>
+            <div class="bar quote-meta">
+              <small id="stamp"></small
+              ><button data-a="newrule:price">＋ 价格提醒</button>
+            </div>
+            <div
+              id="graph"
+              role="group"
+              tabindex="0"
+              aria-label="行情图，左右方向键逐点查看"
+            ></div>
+            <div class="bar graph-key" id="legend"></div>
+          </div>
+          <section id="assistant">
+            <div class="bar">
+              <h2>随时问答</h2>
+              <div id="model"></div>
+            </div>
+            <div id="question"></div>
+            <section id="brief" aria-live="polite"></section>
+            <div id="quick"></div>
+            <form class="cmd">
+              <input
+                id="q"
+                maxlength="500"
+                aria-label="问行情或输入终端命令"
+                autocomplete="off"
+                placeholder="问问它，或输入股票代码"
+              /><button aria-label="提问" class="solid">提问 ↑</button>
+            </form>
+            <div class="bar chat-tools">
+              <button data-a="transcript">查看对话记录</button
+              ><button data-a="library">全部指令　/</button>
+            </div>
+          </section>
+        </section>
+        <aside id="right">
+          <div class="bar">
+            <h2>提醒规则</h2>
+            <small id="enabled"></small>
+          </div>
+          <div id="notice"></div>
+          <div id="rules"></div>
+          <div class="bar news-title">
+            <h2>相关资讯</h2>
+            <small>近 24 小时</small>
+          </div>
+          <div id="news"></div>
+        </aside>
+      </div>
+      <section id="lab" aria-label="掌机体验"></section>
+      <div class="line" hidden><div class="tape wrap"></div></div>
+      <div id="pro">
+        <div class="bar top"></div>
+        <aside id="radar" aria-label="主动观察"></aside>
+        <main></main>
+      </div>
+      <footer>
+        <small id="status"></small>
+        <div class="row">
+          <a href="/">原控制台 ↗</a><a href="/wifi">配网</a
           ><button data-a="reset">键位说明</button>
         </div>
       </footer>
     </div>
     <dialog></dialog>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </body>
 </html>

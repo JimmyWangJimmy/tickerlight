@@ -18,6 +18,7 @@ jobs:
           node-version: '22.22.0'
       - run: npm ci --prefix pi --ignore-scripts
       - run: node --check web/terminal.js
+      - run: node --check web/workspace.js
       - run: make setup test
       - run: node --check web/app.js
       - run: .venv/bin/python -m pip install platformio==6.1.18

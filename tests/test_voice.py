@@ -126,6 +126,22 @@ class Cardputer(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["ts"], now - 28)
 
+    def test_equity_headlines_exclude_fruit(self):
+        now = time.time()
+        rows = [
+            (t, f"https://news.example.com/{i}", now - i, "示例")
+            for i, t in enumerate(
+                [
+                    "果农销售苹果情况",
+                    "苹果期货主力价格",
+                    "一颗苹果多少钱",
+                    "苹果公司发布新产品",
+                ]
+            )
+        ]
+        hits = dialogue.relevant(rows, dialogue.terms("usAAPL", "苹果"), now)
+        self.assertEqual([r["title"] for r in hits], ["苹果公司发布新产品"])
+
     def test_no_generated_prices(self):
         now = time.time()
         self.e.configure("source", {"value": "mixed"}, now)
