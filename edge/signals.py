@@ -248,9 +248,7 @@ for name, query, doc in (
 
 class GlobalQuery(Empty):
     metric: str = Field(default="hs8542_in", pattern="^[a-z0-9_]{2,32}$")
-    markets: list[str] = Field(
-        default=["CN", "US", "KR", "TW", "JP", "HK"], min_length=1, max_length=12
-    )
+    markets: list[str] | None = Field(default=None, min_length=1, max_length=12)
     through: str | None = Field(default=None, pattern=r"^20\d{2}(-(0[1-9]|1[0-2]))?$")
     periods: int = Field(default=12, ge=1, le=36)
 
@@ -272,6 +270,7 @@ class WorldCatalog(BaseModel):
 
 
 class GlobalComparison(Signal):
+    labels: dict[str, str]
     indicator: WorldMetric
     checked: str
     delivery: str
@@ -293,7 +292,7 @@ EXTRA.update(
         "compare_markets": (
             GlobalQuery,
             GlobalComparison,
-            "Compare 1–12 ISO-2 economies over aligned months or years. Defaults CN US KR TW JP HK. hs8542_in = EU27 imports of integrated circuits from each partner, _out = EU27 exports to partner, not worldwide shipments. Also ports, imports, exports, demand and more via world_catalog. through is inclusive YYYY-MM or YYYY. Replay with verify_research.",
+            "Compare 1–12 ISO-2 economies, TWSE companies (tw_sales or tw_ytd) or price benchmarks (price_oil, price_gas, price_metals, price_grain). Use reported_exports/imports for own global trade, e.g. corn_stocks for agricultural estimates. Compare over aligned months or years. Defaults CN US KR TW JP HK. hs8542_in = EU27 imports of integrated circuits from each partner, _out = EU27 exports to partner, not worldwide shipments. Also ports, imports, exports, demand and more via world_catalog. through is inclusive YYYY-MM or YYYY. Replay with verify_research.",
         ),
     }
 )

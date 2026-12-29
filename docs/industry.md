@@ -17,6 +17,6 @@
 
 [GitHub Actions](../.github/workflows/industry.yml) 每天 UTC 04:23 计划启动，也能手动运行。来源按月发布。任务核对单位、月份连续性、分项和总数。更新到独立的 `industry-data` 分支，不向代码分支回写。单源失败或月份回退时保留上次通过验证的序列，质量检查报错。网站和 MCP 在收到请求时复用同一个数据版本，正常缓存一小时，更新地址不可用则使用缓存或随版本发布的快照并在五分钟后可重试。浏览器打开的旧页面需要刷新。
 
-`checked` 是官方来源最后成功核对的 UTC 时间，`latest_available` 是来源最新观测月，`through` 为本次结果的最后月份。`delivery` 区分 scheduled（定期发布）、retained（上游失败后沿用）、cached（缓存）与 bundled（随站快照）。检查 `warnings`，超过 72 小时未成功核对或最近观测月距今超过 120 天会提示。零基数和缺失月份不生成增长率。仪表盘使用公开汇总接口 `GET /api/industry`，远程 MCP 仍需密钥。
+`checked` 是官方来源最后成功核对的 UTC 时间，`latest_available` 是来源最新观测月，`through` 为本次结果的最后月份。`delivery` 区分 scheduled（定期发布）、retained（上游失败后沿用）、cached（缓存）与 bundled（随站快照）。检查 `warnings`，超过 72 小时未成功核对或最近观测月距今超过 120 天会提示。零基数和缺失月份不生成增长率。仪表盘使用登录后的汇总接口 `GET /api/industry`，远程 MCP 使用 OAuth。
 
 香港资料由香港特别行政区政府统计处、运输及物流局通过 DATA.GOV.HK 提供，资料及副本的知识产权归政府和有关机构所有，适用[香港开放数据条款](https://data.gov.hk/sc/terms-and-conditions)。日本资料来自经产省及 [e-Stat](https://www.e-stat.go.jp/en/terms-of-use)。TickerLight 对原始数据进行了筛选、汇总及单位换算。代码的 MIT 许可不替代数据来源条款。

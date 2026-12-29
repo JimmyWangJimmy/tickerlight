@@ -129,31 +129,18 @@ function choose(i) {
 all("[data-tab]").forEach((b) => (b.onclick = () => choose(+b.dataset.tab)));
 choose(0);
 const formats = {
-  url: [
-    endpoint,
-    "鉴权方式选 Bearer Token。只粘贴密钥本身，不要在网址中添加密钥。",
-  ],
+  url: [endpoint, "选择 OAuth 登录，授权范围为只读研究。"],
   json: [
     JSON.stringify(
-      {
-        mcpServers: {
-          tickerlight: {
-            type: "http",
-            url: endpoint,
-            headers: { Authorization: "Bearer <YOUR_KEY>" },
-          },
-        },
-      },
+      { mcpServers: { tickerlight: { type: "http", url: endpoint } } },
       null,
       2,
     ),
-    "将 <YOUR_KEY> 替换为个人密钥。此模板适用于支持自定义请求头的客户端，请勿公开配置文件。",
+    "使用支持 OAuth 及动态客户端注册的客户端。",
   ],
   codex: [
-    '[mcp_servers.tickerlight]\nurl = "' +
-      endpoint +
-      '"\nbearer_token_env_var = "TICKERLIGHT_API_KEY"',
-    "将配置写入 config.toml，并为 Codex 进程设置 TICKERLIGHT_API_KEY 环境变量。",
+    '[mcp_servers.tickerlight]\nurl = "' + endpoint + '"',
+    "在 Codex 中运行 codex mcp login tickerlight 完成登录。",
   ],
 };
 function format(key) {
@@ -172,6 +159,8 @@ for (const [title, items] of [
   [
     "全球对比",
     [
+      ["search", "按关键词或公司代码查找统计表"],
+      ["fetch", "读入指定统计表并核对来源"],
       ["world_catalog", "查看全球指标、市场代码与贸易方向"],
       ["compare_markets", "对齐多个市场的产业、用电、贸易与宏观数据"],
     ],
@@ -273,146 +262,6 @@ all("[data-copy]").forEach(
       }
     }),
 );
-const dateText = (t) => new Date(t * 1000).toLocaleDateString("zh-CN");
-const statusLine = $("#keyStatus"),
-  secret = $("#secret");
-function api(path = "", method = "GET") {
-  return fetch("/api/keys" + path, {
-    method,
-    cache: "no-store",
-    headers: { "X-TickerLight-Action": "keys" },
-  });
-}
-let removing;
-async function refresh() {
-  const r = await api();
-  if (r.status === 401) {
-    $("#keys").hidden = true;
-    return;
-  }
-  if (!r.ok) throw Error();
-  const { keys } = await r.json();
-  for (const link of [...all(".keylink"), $(".account")]) {
-    link.href = "#keys";
-    link.target = "_self";
-    (link.querySelector("span") || link).textContent = "管理密钥";
-  }
-  $("#keys").hidden = false;
-  $("#lablogin").hidden = true;
-  $("#analyze").hidden = false;
-  $("#keylist").replaceChildren();
-  $("#issue").disabled = keys.length >= 5;
-  statusLine.textContent = keys.length
-    ? "已启用 " + keys.length + " / 5"
-    : "尚未创建密钥。";
-  for (const k of keys) {
-    const div = document.createElement("div"),
-      b = document.createElement("button");
-    div.className = "keyrow";
-    b.textContent = "撤销";
-    b.onclick = () => {
-      removing = k.id;
-      $("#remove").showModal();
-    };
-    div.append(
-      "ID " + k.id.slice(0, 8) + " · " + dateText(k.expires) + " 到期",
-      b,
-    );
-    $("#keylist").append(div);
-  }
-}
-async function check(key) {
-  const v = "2026-07-28";
-  const r = await fetch("/api/mcp", {
-    method: "POST",
-    redirect: "error",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream",
-      "MCP-Protocol-Version": v,
-      "Mcp-Method": "tools/list",
-      Authorization: "Bearer " + key,
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/list",
-      params: { _meta: { "io.modelcontextprotocol/protocolVersion": v } },
-    }),
-  });
-  if (!r.ok) throw Error();
-  return (await r.json()).result.tools.length;
-}
-$("#issue").onclick = async () => {
-  $("#issue").disabled = true;
-  try {
-    const r = await api("", "POST");
-    if (r.status === 401) {
-      location.reload();
-      return;
-    }
-    if (r.status === 409) {
-      await refresh();
-      statusLine.textContent = "已达 5 把上限，请先撤销旧密钥。";
-      return;
-    }
-    if (!r.ok) throw Error();
-    const { key, id } = await r.json();
-    $("#value").value = key;
-    secret.showModal();
-    $("#proof").textContent = "正在验证 MCP 连接…";
-    try {
-      const n = await check(key);
-      $("#proof").textContent =
-        "ID " + id.slice(0, 8) + " · 已验证，可用 " + n + " 个工具";
-    } catch {
-      $("#proof").textContent = "密钥已创建，暂时未能验证连接。";
-    }
-    await refresh();
-  } catch {
-    statusLine.textContent = "操作未完成，请刷新后核对密钥列表。";
-  } finally {
-    $("#issue").disabled = $("#keylist").children.length >= 5;
-  }
-};
-$("#show").onclick = () => {
-  const show = $("#value").type === "password";
-  $("#value").type = show ? "text" : "password";
-  $("#show").textContent = show ? "隐藏" : "显示";
-};
-$("#close").onclick = () => secret.close();
-function clear() {
-  $("#value").value = "";
-  $("#value").type = "password";
-  $("#show").textContent = "显示";
-  $("#proof").textContent = "";
-}
-secret.onclose = clear;
-window.addEventListener("pagehide", () => {
-  secret.close();
-  clear();
-});
-$("#cancel").onclick = () => $("#remove").close();
-$("#revoke").onclick = async () => {
-  $("#remove").close();
-  try {
-    const r = await api("/" + removing, "DELETE");
-    if (!r.ok) throw Error();
-    await refresh();
-    statusLine.textContent = "密钥已撤销。";
-  } catch {
-    statusLine.textContent = "未能确认撤销，请刷新后核对。";
-  }
-};
-refresh()
-  .then(() => {
-    if (["#keys", "#lab"].includes(location.hash))
-      $(location.hash).scrollIntoView();
-  })
-  .catch(() => {
-    $(".account").textContent = "重新登录";
-  });
-
 const studies = {
   factor_screen: [
     "NVDA, AMD, MSFT",

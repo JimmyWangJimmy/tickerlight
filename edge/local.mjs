@@ -13,6 +13,9 @@ export function memory() {
   db.exec(
     readFileSync(new URL("./drizzle/0001_keys.sql", import.meta.url), "utf8"),
   );
+  db.exec(
+    readFileSync(new URL("./drizzle/0002_oauth.sql", import.meta.url), "utf8"),
+  );
   return {
     prepare(sql) {
       return {

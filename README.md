@@ -2,13 +2,13 @@
 
 ## 让 Agent 直接查行情和做研究
 
-**[打开 TickerLight 网站](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · 登录后创建个人密钥。添加远程 MCP 时选择 Streamable HTTP，认证选择 Bearer Token，粘贴密钥。无需自行部署。
+**[打开 TickerLight 网站](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · 选择 Streamable HTTP 和 OAuth，在浏览器完成登录及只读授权。无需自行部署。
 
 ```text
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 24 个只读工具。
+[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 26 个只读工具。
 
 [全球产业对比](https://tickerlight-mcp.jimmywang000.chatgpt.site/global) · [跨市场 MCP 与数据口径](docs/global.md)。从芯片、汽车、电力到贸易和港口，按共同月份或年份比较。商品明细基于欧盟申报的伙伴贸易。
 

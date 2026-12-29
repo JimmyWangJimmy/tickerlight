@@ -1,0 +1,101 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tickerlight",
+  "version": "2.0.0",
+  "description": "Compare reported trade, company sales and commodity balances",
+  "author": {
+    "name": "JimmyWangJimmy",
+    "url": "https://github.com/JimmyWangJimmy/tickerlight"
+  },
+  "homepage": "https://tickerlight-mcp.jimmywang000.chatgpt.site/",
+  "repository": "https://github.com/JimmyWangJimmy/tickerlight",
+  "license": "MIT",
+  "keywords": [
+    "commodities",
+    "trade",
+    "statistics"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TickerLight",
+        "developerName": "JimmyWangJimmy",
+        "category": "Productivity",
+        "shortDescription": "Compare reported trade, company sales and commodity balances",
+        "longDescription": "Research reported trade flows, Taiwanese listed company revenue, commodity price benchmarks and agricultural supply and stocks. Compare aligned periods, inspect missing observations and trace results to their source. Read-only research with OAuth sign-in. No trading or account access.",
+        "capabilities": [
+          "Read",
+          "Search"
+        ],
+        "websiteURL": "https://tickerlight-mcp.jimmywang000.chatgpt.site/",
+        "supportURL": "https://github.com/JimmyWangJimmy/tickerlight/issues",
+        "privacyPolicyURL": "https://tickerlight-mcp.jimmywang000.chatgpt.site/privacy",
+        "termsOfServiceURL": "https://tickerlight-mcp.jimmywang000.chatgpt.site/terms",
+        "brandColor": "#105E57",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png",
+        "defaultPrompt": [
+          "Compare reported monthly revenue for TWSE 2330 and 2454 and include the unit.",
+          "Compare US and China corn ending stocks for the latest common marketing year.",
+          "Compare the latest Brent, WTI and Dubai monthly benchmark prices."
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Monthly merchandise exports",
+              "prompt": "Compare the latest common monthly worldwide goods exports of CN, US, KR, TW, JP and HK in USD.",
+              "tools_triggered": "compare_markets",
+              "expected_behavior": "Use reported_exports and the latest common month. Flag the HK currency conversion and distinguish EU-only partner trade."
+            },
+            {
+              "description": "Issuer sales",
+              "prompt": "Compare reported monthly revenue for TWSE 2330 and 2454 and include the unit.",
+              "tools_triggered": "compare_markets",
+              "expected_behavior": "Use tw_sales and disclose thousands of TWD. Distinguish sales from profit."
+            },
+            {
+              "description": "Grain inventory",
+              "prompt": "Compare US and China corn ending stocks for the latest common marketing year.",
+              "tools_triggered": "compare_markets",
+              "expected_behavior": "Return corn_stocks in thousand metric tons, identifying USDA estimates and the different marketing calendars."
+            },
+            {
+              "description": "Commodity benchmarks",
+              "prompt": "Compare the latest Brent, WTI and Dubai monthly benchmark prices.",
+              "tools_triggered": "compare_markets",
+              "expected_behavior": "Use price_oil for the three benchmarks in USD per barrel. Cite World Bank Pink Sheet."
+            },
+            {
+              "description": "Citable issuer lookup",
+              "prompt": "Find the monthly revenue document for TWSE 2330, then read the observations and cite the source.",
+              "tools_triggered": "search, fetch",
+              "expected_behavior": "Find tw_sales.2330, read it and identify the issuer and original data provider."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Trading unavailable",
+              "prompt": "Buy 20 shares of 2330."
+            },
+            {
+              "description": "Private records unavailable",
+              "prompt": "Retrieve another person's portfolio."
+            },
+            {
+              "description": "Ambiguous benchmark",
+              "prompt": "Compare a gas quote with the oil price without specifying benchmarks or units."
+            }
+          ]
+        },
+        "demo_recording_url": "https://github.com/JimmyWangJimmy/tickerlight/blob/main/docs/agent-demo.mp4",
+        "commerce": false,
+        "commerce_description": "Read-only research. No transactions or sales."
+      },
+      "publication": {
+        "release_notes": "Initial directory submission with authenticated read-only MCP, statistical search, source-linked retrieval and aligned comparisons."
+      }
+    }
+  }
+}

@@ -17,6 +17,8 @@ writeFileSync(
           "index.html",
           "app.js",
           "style.css",
+          "privacy.html",
+          "terms.html",
           "global.html",
           "global.css",
           "global.mjs",
@@ -55,7 +57,16 @@ writeFileSync(
     ";\n" +
     read("alignment.mjs").replaceAll("export function", "function") +
     "\n" +
-    ["feeds", "world", "industry", "signals", "study", "auth", "server"]
+    [
+      "feeds",
+      "world",
+      "industry",
+      "signals",
+      "study",
+      "auth",
+      "oauth",
+      "server",
+    ]
       .map((m) => read(m + ".js"))
       .join("\n"),
 );

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "tickerlight": {
+      "type": "streamable-http",
+      "url": "https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://tickerlight-mcp.jimmywang000.chatgpt.site/oauth/authorize",
+            "tokenUrl": "https://tickerlight-mcp.jimmywang000.chatgpt.site/oauth/token",
+            "registrationUrl": "https://tickerlight-mcp.jimmywang000.chatgpt.site/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

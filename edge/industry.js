@@ -279,6 +279,6 @@ async function industryPage(db) {
     });
   }
   return Response.json(views, {
-    headers: { ...noStore, "Cache-Control": "public, max-age=120" },
+    headers: noStore,
   });
 }

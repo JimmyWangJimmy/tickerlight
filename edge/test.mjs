@@ -5,31 +5,102 @@ import { memory } from "./local.mjs";
 const DB = memory(),
   v = "2026-07-28",
   old = "2025-11-25";
-const issue = async (
-  user,
-  method = "POST",
-  id = "",
-  origin = "https://example.org",
-) =>
+const origin = "https://example.org",
+  resource = origin + "/api/mcp",
+  redirect_uri = "https://chatgpt.com/connector_platform_oauth_redirect";
+const logged = { "oai-authenticated-user-id": "test" };
+const send = (path, p, user, options = {}) =>
   api.fetch(
-    new Request("https://example.org/api/keys" + id, {
-      method,
+    new Request(origin + path, {
+      method: p ? "POST" : "GET",
       headers: {
         origin,
-        "x-tickerlight-action": "keys",
-        ...(user
-          ? {
-              "oai-authenticated-user-id": user,
-              "oai-authenticated-user-email": user + "@example.invalid",
-            }
-          : {}),
+        ...(user ? { "oai-authenticated-user-id": user } : {}),
+        ...options,
       },
+      body: p ? new URLSearchParams(p) : undefined,
+    }),
+    { DB },
+  );
+const register = async (redirect = redirect_uri) =>
+  api.fetch(
+    new Request(origin + "/oauth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        redirect_uris: [redirect],
+        token_endpoint_auth_method: "none",
+      }),
     }),
     { DB },
   );
 const auth = (key) => ({ Authorization: "Bearer " + key });
-const first = await (await issue("one")).json();
-const second = await (await issue("two")).json();
+async function issue(user) {
+  const { client_id } = await (await register()).json();
+  const code_verifier = crypto.randomUUID().replaceAll("-", "").repeat(2);
+  const code_challenge = Buffer.from(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(code_verifier),
+    ),
+  ).toString("base64url");
+  const path =
+    "/oauth/authorize?" +
+    new URLSearchParams({
+      resource,
+      client_id,
+      redirect_uri,
+      state: "test",
+      code_challenge,
+      code_challenge_method: "S256",
+      response_type: "code",
+    });
+  assert.equal((await send(path)).status, 303);
+  const html = await (await send(path, null, user)).text();
+  const nonce = html.match(/value="([a-f0-9]{64})"/)[1];
+  assert.equal(
+    (
+      await send("/oauth/approve", { nonce, decision: "allow" }, user, {
+        origin: "https://invalid.example",
+      })
+    ).status,
+    403,
+  );
+  const uri = new URL(
+    (
+      await send("/oauth/approve", { nonce, decision: "allow" }, user)
+    ).headers.get("location"),
+  );
+  assert.equal(uri.searchParams.get("iss"), origin);
+  assert.equal(uri.searchParams.get("state"), "test");
+  const params = {
+    grant_type: "authorization_code",
+    client_id,
+    resource,
+    code: uri.searchParams.get("code"),
+    code_verifier,
+    redirect_uri,
+  };
+  for (const change of [
+    { resource: "https://invalid.example" },
+    { code_verifier: "x".repeat(50) },
+    { redirect_uri: "http://localhost:3000/callback" },
+  ])
+    assert.equal(
+      (await send("/oauth/token", { ...params, ...change })).status,
+      400,
+    );
+  const result = await (await send("/oauth/token", params)).json();
+  assert.equal((await send("/oauth/token", params)).status, 400);
+  assert.ok(result.access_token);
+  return {
+    key: result.access_token,
+    client_id,
+    refresh_token: result.refresh_token,
+    expires: Date.now() / 1000 + 3601,
+  };
+}
+const first = await issue("one"),
+  second = await issue("two");
 const call = async (method, p = {}, sid = null, more = {}) => {
   const headers = { "content-type": "application/json", ...auth(first.key) };
   if (sid) {
@@ -64,7 +135,7 @@ const init = async () =>
 test("wire contracts and bad input", async () => {
   assert.equal((await call("server/discover")).status, 200);
   const list = (await (await call("tools/list")).json()).result.tools;
-  assert.equal(list.length, 24);
+  assert.equal(list.length, 26);
   assert.ok(list.every((t) => t.annotations.readOnlyHint && t.outputSchema));
   assert.equal(
     (await call("tools/list", {}, {}, { origin: "https://untrusted.invalid" }))
@@ -245,28 +316,34 @@ test("closed by default and user boundaries", async () => {
       assert.match(r.headers.get("www-authenticate"), /^Bearer/);
     }
   }
-  assert.equal((await issue(null)).status, 401);
+  for (const path of [
+    "/api/world",
+    "/api/world/reported_imports",
+    "/api/industry",
+    "/hk-cars.mjs",
+  ])
+    assert.equal((await send(path)).status, 401);
   assert.equal(
-    (await issue("two", "POST", "", "https://another.example")).status,
-    403,
+    (await register("https://untrusted.example/callback")).status,
+    400,
   );
-  const list = await (await issue("two", "GET")).json();
-  assert.deepEqual(Object.keys(list.keys[0]).sort(), [
-    "created",
-    "expires",
-    "id",
-  ]);
-  assert.equal(list.keys.length, 1);
-  assert.equal((await issue("one", "DELETE", "/" + second.id)).status, 404);
+  assert.equal((await send("/api/keys")).status, 404);
   assert.equal(
     (await call("tools/list", {}, null, auth("tl_" + "0".repeat(64)))).status,
     401,
   );
 });
-test("cap, revoke, expire and reject existing sessions", async (t) => {
-  for (let i = 0; i < 5; i++) assert.equal((await issue("cap")).status, 201);
-  assert.equal((await issue("cap")).status, 409);
-  const third = await (await issue("three")).json();
+test("rotate, revoke, expire and reject existing sessions", async (t) => {
+  const third = await issue("three");
+  const params = {
+    client_id: third.client_id,
+    grant_type: "refresh_token",
+    refresh_token: third.refresh_token,
+    resource,
+  };
+  const renewed = await (await send("/oauth/token", params)).json();
+  assert.ok(renewed.access_token);
+  assert.equal((await send("/oauth/token", params)).status, 400);
   const headers = auth(third.key);
   assert.equal((await call("tools/list", {}, null, headers)).status, 200);
   const start = await call(
@@ -281,7 +358,7 @@ test("cap, revoke, expire and reject existing sessions", async (t) => {
   );
   const sid = start.headers.get("mcp-session-id");
   assert.ok(sid);
-  assert.equal((await issue("three", "DELETE", "/" + third.id)).status, 200);
+  assert.equal((await send("/oauth/disconnect", {}, "three")).status, 200);
   assert.equal((await call("tools/list", {}, sid, headers)).status, 401);
   assert.equal((await call("tools/list", {}, null, headers)).status, 401);
   t.mock.method(Date, "now", () => first.expires * 1000);
@@ -637,10 +714,13 @@ test("Hong Kong first registrations use a matching denominator, fixed months and
       .share_pct,
     100,
   );
-  const page = await api.fetch(new Request("https://example.org/auto"), { DB });
+  const page = await api.fetch(
+    new Request("https://example.org/auto", { headers: logged }),
+    { DB },
+  );
   assert.equal(page.status, 200);
   const module = await api.fetch(
-    new Request("https://example.org/hk-cars.mjs"),
+    new Request("https://example.org/hk-cars.mjs", { headers: logged }),
     { DB },
   );
   assert.match(await module.text(), /DATA.GOV.HK/);
@@ -650,7 +730,10 @@ const release = JSON.parse(
 );
 const dashboard = async (db) =>
   (
-    await api.fetch(new Request("https://example.org/api/industry"), { DB: db })
+    await api.fetch(
+      new Request("https://example.org/api/industry", { headers: logged }),
+      { DB: db },
+    )
   ).json();
 test("official monthly inputs agree across web, authenticated tool, aligned calendar and replay", async (t) => {
   let calls = 0;
@@ -745,20 +828,27 @@ const worldFixture = JSON.parse(
   readFileSync(new URL("./world-seed.json", import.meta.url)),
 );
 const worldQuery = (k, db) =>
-  api.fetch(new Request("https://example.org/api/world" + k), { DB: db });
+  api.fetch(
+    new Request("https://example.org/api/world" + k, { headers: logged }),
+    { DB: db },
+  );
 test("world catalog and all bundled series can be read without network", async (t) => {
   const db = memory();
   t.mock.method(globalThis, "fetch", async () => {
     throw Error("offline");
   });
   const items = await (await worldQuery("", db)).json();
-  assert.equal(items.metrics.length, 92);
+  assert.equal(items.metrics.length, 141);
   for (const m of items.metrics) {
     const page = await (await worldQuery("/" + m.metric, db)).json();
     assert.equal(page.delivery, "bundled");
     assert.deepEqual(page.rows, worldFixture[m.metric].rows);
-    assert.ok(page.source_urls.length >= 2);
-    assert.ok(Object.keys(page.rows).every((c) => items.markets.includes(c)));
+    assert.ok(page.source_urls.length >= 1);
+    assert.ok(
+      Object.keys(page.rows).every(
+        (c) => !!page.labels?.[c] || items.markets.includes(c),
+      ),
+    );
   }
   assert.equal((await worldQuery("/constructor", db)).status, 404);
   assert.equal((await worldQuery("/__proto__", db)).status, 404);
@@ -795,7 +885,7 @@ test("cross-market MCP, direction, latest shared period, replay, missing and inv
     return Response.json(worldFixture[metric]);
   });
   const catalog = (await tool("world_catalog", {})).structuredContent.data;
-  assert.equal(catalog.metrics.length, 92);
+  assert.equal(catalog.metrics.length, 141);
   const q = (await tool("compare_markets", {})).structuredContent;
   assert.equal(q.data.delivery, "published");
   assert.equal(q.data.indicator.code, "8542");
@@ -854,4 +944,44 @@ test("ignore invalid upstream data, preserve the last good edition", async (t) =
     assert.equal(prior.delivery, "cached");
     assert.deepEqual(prior.rows, seed.rows);
   }
+});
+test("statistical search and citation fetch respect metrics and issuer identifiers", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => {
+    throw Error("offline");
+  });
+  const hit = await tool("search", { query: "TSMC" });
+  assert.equal(hit.content.length, 1);
+  const id = JSON.parse(hit.content[0].text).results[0].id;
+  assert.equal(id, "tw_sales.2330");
+  const doc = await tool("fetch", { id });
+  assert.deepEqual(JSON.parse(doc.content[0].text), doc.structuredContent);
+  assert.equal(
+    JSON.parse(doc.structuredContent.text).values["2330"].at(-1),
+    worldFixture.tw_sales.rows["2330"].at(-1),
+  );
+  assert.equal((await tool("fetch", { id: "../not-allowed" })).isError, true);
+  for (const [metric, markets] of [
+    ["reported_exports", ["CN", "HK", "US", "JP", "KR", "TW"]],
+    ["tw_sales", ["2330", "2454"]],
+    ["corn_stocks", ["US", "CN"]],
+    ["price_oil", ["BRENT", "WTI"]],
+  ]) {
+    const a = (await tool("compare_markets", { metric, markets }))
+      .structuredContent;
+    assert.ok(a.data.latest_common);
+    assert.equal(
+      a.data.values[markets[0]].at(-1),
+      worldFixture[metric].rows[markets[0]].at(-1),
+    );
+    assert.equal(
+      (await tool("verify_research", { snapshot_id: a.snapshot_id }))
+        .structuredContent.data.matched,
+      true,
+    );
+  }
+  assert.equal(
+    (await tool("compare_markets", { metric: "price_oil", markets: ["CN"] }))
+      .structuredContent.status,
+    "unavailable",
+  );
 });

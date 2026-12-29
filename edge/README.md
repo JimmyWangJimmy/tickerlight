@@ -12,14 +12,10 @@ node --test edge/test.mjs
 node edge/local.mjs serve --demo-user
 ```
 
-The optional loopback test server uses Node SQLite and listens on 127.0.0.1:8899. The explicit demo flag injects a temporary loopback-only identity. Never expose this process to the network. Open the local page, issue a throwaway key and provide it via TICKERLIGHT_LOCAL_TEST_KEY. Do not use a production key. In a separate shell with the Python remote environment from [the guide](../docs/remote.md), run:
-
-```sh
-python examples/remote_client.py http://127.0.0.1:8899/api/mcp
-```
+The optional loopback test server uses Node SQLite and listens on 127.0.0.1:8899. The explicit demo flag injects a temporary loopback-only identity. Never expose this process to the network. Start the loopback demo, then run `python examples/oauth_check.py` from the repository root in the remote environment. This exercises registration, consent, PKCE and the two supported MCP protocol versions. No personal tokens are needed.
 
 To update the generated tool catalog run `python -m edge.catalog` in that same environment. CI checks the generated file against the Python contracts. The in-memory adapter and fixtures are only used by local tests.
 
 The production build takes a destination file as an optional argument. Deploy the resulting ES module with a D1 binding named DB, all ordered SQL migrations in drizzle and the MCP capability enabled. The published service uses ChatGPT Sites. Its deployment identity and credentials are outside this repository. A GitHub push does not republish the Site. The edge runtime does not require the Render configuration.
 
-The public website uses the platform sign-in to issue up to five personal keys with a 90-day expiry. Only digests of keys and user identifiers are stored. The Worker must run behind the Sites ingress which authenticates and sanitizes identity headers. Never trust direct client-supplied oai-* headers on other platforms. The API checks the key on every request including session termination. Snapshots are bound to the credential and, on legacy connections, to the session. The Python self-hosted reference server has separate access controls and must be protected independently. Never store credentials in tool inputs. Results are evidence at a point in time, not financial advice. Public feeds can be delayed or unavailable. Confirm provider permissions before running your own service or redistributing data.
+The ChatGPT Sites ingress authenticates site visitors and the native /mcp endpoint. Never trust oai-* headers without that boundary. External /api/mcp uses OAuth authorization code with PKCE, scoped tokens and dynamic public clients. No static API keys. Access tokens last one hour, rotating refresh tokens last 30 days, and /oauth/account can revoke all delegated grants. Read the [privacy page](privacy.html) for retention and processing. The open repository and normalized public statistical releases are independent of access to hosted queries.

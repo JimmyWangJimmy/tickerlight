@@ -6,27 +6,22 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-**[Open the connection portal](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · Sign in with ChatGPT, create a personal key and copy it before closing the dialog. Choose **Streamable HTTP** and **Bearer Token**. Existing anonymous clients must add authentication. When configuring custom headers, use `Authorization: Bearer <YOUR_KEY>`. Never include secrets in URLs, shared config files or chat.
+v2 使用授权码、PKCE S256、动态客户端注册及只读范围 `research.read`。原固定密钥不再生效。网站查询使用 ChatGPT Sites 登录。外部客户端用上面的地址和 OAuth 登录。授权前确认客户端和回调，完成后可在[账户页](https://tickerlight-mcp.jimmywang000.chatgpt.site/oauth/account)撤销授权。仅允许 ChatGPT 的受信回调和本机回环地址的指定回调路径。应用商店提交与审核状态独立于服务可用性。
 
-1. 在[网站](https://tickerlight-mcp.jimmywang000.chatgpt.site/)登录，打开「管理密钥」，选择「创建新密钥」。完整密钥仅显示一次。
-2. 选择 Streamable HTTP，填写上方完整地址。认证方式选 Bearer Token，只粘贴密钥本身。旧版匿名配置会返回 401。此入口支持预先签发的密钥，需要客户端支持 Bearer 或自定义请求头。
-3. 使用[JSON 模板](../examples/mcp-remote.json)时，在本地替换占位符。优先使用客户端的安全凭据存储。Codex 可将以下内容放进 config.toml，另通过进程环境安全提供 `TICKERLIGHT_API_KEY`。
+使用[配置模板](../examples/mcp-remote.json)或将下面两行加入 Codex 配置，再运行 `codex mcp login tickerlight`。令牌不要粘贴到聊天、配置文件或仓库。
 
 ```toml
 [mcp_servers.tickerlight]
 url = "https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp"
-bearer_token_env_var = "TICKERLIGHT_API_KEY"
 ```
-
-密钥有效期为 90 天，每个账户最多 5 把。需要轮换时，先创建新密钥并更新客户端，然后撤销旧密钥。撤销会阻止后续请求，正在处理的调用可能仍会完成。丢失密钥时请直接撤销再创建。独立的 `/mcp` 路径使用托管平台自己的登录流程。公开[健康检查](https://tickerlight-mcp.jimmywang000.chatgpt.site/healthz)只表示服务可访问。也可以继续用[本地版](mcp.md)。
 
 试问「比较 QQQ 与 SPY 最后一个共同交易窗口，找出反证，展示最近 30 个观测分钟，并基于同一份快照复算。」先检查 mode、status、warnings 和时区。未授权、延迟、休市和空数据必须明确区分。没有可比窗口时应拒绝推断。
 
 ## 因子与另类数据
 
-[全球产业对比](global.md)提供 `world_catalog` 和 `compare_markets`，沿用现有密钥。
+[全球产业对比](global.md)提供 `world_catalog` 和 `compare_markets`，需要 OAuth 授权。
 
-[网站研究区](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab)支持登录后直接查询。MCP 客户端沿用原有密钥，重新获取工具列表即可。提供 `factor_profile`、`factor_screen`、`attention_trend`、`developer_activity`、`margin_activity` 和 `hk_car_registrations` 六项研究工具，另有[四项产业月度查询](industry.md)。香港汽车登记分析另有[公开月度图表](https://tickerlight-mcp.jimmywang000.chatgpt.site/auto)。参见[观测窗口、计算方法与调用示例](signals.md)。
+[网站研究区](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab)支持登录后直接查询。MCP 客户端完成 OAuth 登录后，重新获取工具列表即可。提供 `factor_profile`、`factor_screen`、`attention_trend`、`developer_activity`、`margin_activity` 和 `hk_car_registrations` 六项研究工具，另有[四项产业月度查询](industry.md)。香港汽车登记分析另有[公开月度图表](https://tickerlight-mcp.jimmywang000.chatgpt.site/auto)。参见[观测窗口、计算方法与调用示例](signals.md)。
 
 ## 日行情字段与本地分析
 
@@ -45,10 +40,10 @@ bearer_token_env_var = "TICKERLIGHT_API_KEY"
 
 ## 云端实现与边界
 
-- [云端版源码](../edge/)使用 JavaScript Worker 运行 Streamable HTTP，提供 24 个工具，其中 11 个与 Python 版共享输入和输出结构，另外 13 个由云端实现。支持 2026-07-28 的发现请求和 2025-11-25 的初始化与会话。用官方 Python 客户端验证。两套实现的研究文案和细节可能不同。
+- [云端版源码](../edge/)使用 JavaScript Worker 运行 Streamable HTTP，提供 26 个工具，其中 11 个与 Python 版共享输入和输出结构，另外 15 个由云端实现。支持 2026-07-28 的发现请求和 2025-11-25 的初始化与会话。用官方 Python 客户端验证。两套实现的研究文案和细节可能不同。
 - 只读查询美股、港股与沪深 A 股。公开来源包括腾讯财经、东方财富和富途新闻搜索。日线和周线在主源不可用时会尝试 Yahoo Finance，按整段序列切换。请核对 source 和 adjustment，勿混用复权口径。云端不访问本机或账户。数据可能延迟，检索结果可能不完整。检查 `state`、`event_at`、`source` 和 `warnings`。交易时段按常规时钟估计，未纳入完整节假日和提前收市日历。没有数据时不会用模拟价格补齐。标题来自第三方，应回到原文核实。
 - 相对收益按最近连续 5 至 30 分钟的共同窗口计算，交易中断与缺失不插值。历史日线最多取 250 个交易日再聚合周线。研究只提供证据和反证提示，不做预测或交易。
-- 不要传入账户或隐私信息。云端保存用户标识的摘要、密钥摘要、密钥 ID、创建与到期时间，以及临时会话标记和研究证据，不保存密钥明文。快照最多可读 10 分钟，旧版会话 30 分钟，容量淘汰可能提前失效。过期行在后续写入时清理。新版快照绑定创建它的密钥或站点身份。旧版快照额外绑定会话。请勿公开 `snapshot_id`。平台可能保留访问元数据。
+- 不要传入账户或隐私信息。云端保存用户标识的摘要、令牌摘要、客户端 ID、创建与到期时间，以及临时会话标记和研究证据，不保存访问令牌明文。快照最多可读 10 分钟，旧版会话 30 分钟，容量淘汰可能提前失效。过期行在后续写入时清理。新版快照绑定创建它的密钥或站点身份。旧版快照额外绑定会话。请勿公开 `snapshot_id`。平台可能保留访问元数据。
 - 每次请求上限 16 KiB。每个运行实例每分钟最多 360 个请求，其中需要访问外部数据的工具调用最多 72 次。限额可能由多个用户共享。服务不承诺行情实时性或持续可用性。开源许可只涵盖代码。
 - [服务源码与本地测试](../edge/README.md) · [官方客户端验收脚本](../examples/remote_client.py)。
 
@@ -77,7 +72,7 @@ output/http/bin/python -m tickerlight.remote
 
 默认只监听 127.0.0.1:8877。自行托管时，在可信 HTTPS 反向代理后设置 TICKERLIGHT_HOST 为准确的外部域名（不含协议、端口、路径）。设置该值会让服务监听所有接口，必须在网络层限制直连，只允许代理透传固定 Host。不要在个人电脑上把开发端口开放给公网。
 
-在另一个终端执行以下命令，通过官方客户端分别验证两个协议版本。脚本使用公开标的，不保存行情。使用云端地址时先设置 TICKERLIGHT_API_KEY，脚本仅向上方指定的官方地址发送该密钥。CI 仅使用合成上游和真实 TCP 做确定性测试。下方脚本验证云端的工具发现、行情可达性、追问和复算。省略地址则测试本机。若 QQQ 与 SPY 没有同时可用的分钟数据，校验会报错，不能把健康检查通过当成行情验证成功。
+在另一个终端执行以下命令，通过官方客户端分别验证两个协议版本。脚本使用公开标的，不保存行情。如已有 OAuth 短期访问令牌，可用环境变量 TICKERLIGHT_ACCESS_TOKEN 测试云端，脚本仅向上方指定的官方地址发送该令牌。CI 仅使用合成上游和真实 TCP 做确定性测试。下方脚本验证云端的工具发现、行情可达性、追问和复算。省略地址则测试本机。若 QQQ 与 SPY 没有同时可用的分钟数据，校验会报错，不能把健康检查通过当成行情验证成功。
 
 ```sh
 output/http/bin/python examples/remote_client.py https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp

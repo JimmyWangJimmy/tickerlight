@@ -13,9 +13,9 @@ from mcp.client.streamable_http import streamable_http_client
 async def probe(url, mode):
     headers = {}
     if url == "https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp":
-        headers["Authorization"] = "Bearer " + os.environ["TICKERLIGHT_API_KEY"]
+        headers["Authorization"] = "Bearer " + os.environ["TICKERLIGHT_ACCESS_TOKEN"]
     elif url == "http://127.0.0.1:8899/api/mcp":
-        headers["Authorization"] = "Bearer " + os.environ["TICKERLIGHT_LOCAL_TEST_KEY"]
+        headers["Authorization"] = "Bearer " + os.environ["TICKERLIGHT_LOCAL_ACCESS_TOKEN"]
     async with (
         httpx2.AsyncClient(headers=headers, timeout=60) as http,
         Client(
@@ -25,7 +25,7 @@ async def probe(url, mode):
         ) as client,
     ):
         tools = (await client.list_tools()).tools
-        if len(tools) != (24 if url.endswith("/api/mcp") else 11) or not all(
+        if len(tools) != (26 if url.endswith("/api/mcp") else 11) or not all(
             t.annotations.read_only_hint for t in tools
         ):
             raise RuntimeError("Unexpected tool catalog")

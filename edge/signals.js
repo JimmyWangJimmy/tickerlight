@@ -376,9 +376,20 @@ async function signalResult(name, a, db, owner) {
     c = codes[0];
   let e;
   if (name === "compare_markets") {
+    if (!Object.hasOwn(worldIndex.catalog, a.metric))
+      return result(null, "Unknown series. See world_catalog.");
+    const edition = await worldLoad(db, a.metric);
+    if (!a.markets) a.markets = defaultsFor(a.metric, edition.data);
+    if (
+      edition.data.labels &&
+      a.markets.some((c) => !Object.hasOwn(edition.data.rows, c))
+    )
+      return result(
+        null,
+        "Unknown company or benchmark. Use search or world_catalog.",
+      );
     const issue = worldIssue(a);
     if (issue) return result(null, issue);
-    const edition = await worldLoad(db, a.metric);
     const { checked, periods, rows } = edition.data;
     if (a.through && !periods.includes(a.through))
       return result(
@@ -389,6 +400,9 @@ async function signalResult(name, a, db, owner) {
       name,
       ...a,
       checked,
+      labels: Object.fromEntries(
+        a.markets.map((c) => [c, edition.data.labels?.[c] || c]),
+      ),
       times: periods,
       delivery: edition.delivery,
       rows: Object.fromEntries(a.markets.map((c) => [c, rows[c] || []])),

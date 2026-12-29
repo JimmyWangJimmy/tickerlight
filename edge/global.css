@@ -50,10 +50,10 @@
 }
 #globe #sectors {
   margin: 14px 0 20px;
-  gap: 30px;
+  gap: 22px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 #sectors button {
   padding: 12px 0;

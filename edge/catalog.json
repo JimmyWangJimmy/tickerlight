@@ -6335,7 +6335,7 @@
   },
   {
     "name": "compare_markets",
-    "description": "Compare 1–12 ISO-2 economies over aligned months or years. Defaults CN US KR TW JP HK. hs8542_in = EU27 imports of integrated circuits from each partner, _out = EU27 exports to partner, not worldwide shipments. Also ports, imports, exports, demand and more via world_catalog. through is inclusive YYYY-MM or YYYY. Replay with verify_research.",
+    "description": "Compare 1–12 ISO-2 economies, TWSE companies (tw_sales or tw_ytd) or price benchmarks (price_oil, price_gas, price_metals, price_grain). Use reported_exports/imports for own global trade, e.g. corn_stocks for agricultural estimates. Compare over aligned months or years. Defaults CN US KR TW JP HK. hs8542_in = EU27 imports of integrated circuits from each partner, _out = EU27 exports to partner, not worldwide shipments. Also ports, imports, exports, demand and more via world_catalog. through is inclusive YYYY-MM or YYYY. Replay with verify_research.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -6346,21 +6346,21 @@
           "type": "string"
         },
         "markets": {
-          "default": [
-            "CN",
-            "US",
-            "KR",
-            "TW",
-            "JP",
-            "HK"
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 12,
-          "minItems": 1,
-          "title": "Markets",
-          "type": "array"
+          "default": null,
+          "title": "Markets"
         },
         "through": {
           "anyOf": [
@@ -6410,6 +6410,13 @@
                 "type": "string"
               },
               "title": "Methodology",
+              "type": "object"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Labels",
               "type": "object"
             },
             "indicator": {
@@ -6492,6 +6499,7 @@
             "source_urls",
             "through",
             "methodology",
+            "labels",
             "indicator",
             "checked",
             "delivery",

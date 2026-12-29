@@ -2,13 +2,13 @@
 
 ## Research from an MCP client
 
-**[Open TickerLight](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · Sign in and create a personal key. Choose Streamable HTTP and Bearer Token in your MCP client. No local installation or self-hosting required. [Setup guide](docs/remote.md)
+**[Open TickerLight](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · Choose Streamable HTTP and OAuth. Sign in and grant read access in the browser. No local installation or self-hosting required. [Setup guide](docs/remote.md)
 
 ```text
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 24 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
+[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 26 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
 
 [Global comparisons](https://tickerlight-mcp.jimmywang000.chatgpt.site/global) · [Data definitions and MCP](docs/global.md). EU-reported product trade, electricity and annual economic indicators across markets.
 

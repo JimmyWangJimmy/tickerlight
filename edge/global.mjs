@@ -25,7 +25,8 @@ const regions = new Intl.DisplayNames(["zh-Hans"], { type: "region" }),
   english = new Intl.DisplayNames(["en"], { type: "region" });
 const name = (c) =>
   ({ TW: "台湾地区", CN: "中国大陆", HK: "香港", MO: "澳门" })[c] ||
-  regions.of(c);
+  raw?.labels?.[c] ||
+  (/^[A-Z]{2}$/.test(c) ? regions.of(c) : c);
 const button = (text, fn, on) => {
   const b = node("button", text);
   b.onclick = fn;
@@ -41,6 +42,18 @@ const get = async (path) => {
   if (!r.ok) throw Error("fetch");
   return r.json();
 };
+let loadedHash = false,
+  marketsSaved = core.slice();
+function preset() {
+  if (key.startsWith("tw_"))
+    return ["2330", "2454", "2317", "2303", "3711", "2382"].filter(
+      (c) => raw.rows[c],
+    );
+  if (raw.labels) return Object.keys(raw.rows);
+  if (raw.indicator.group === "供需与库存")
+    return ["CN", "US", "IN", "BR", "AR", "JP"].filter((c) => raw.rows[c]);
+  return core.slice();
+}
 let list,
   sel = core.slice(),
   raw,
@@ -56,8 +69,13 @@ let list,
 const item = (k) => list.metrics.find((m) => m.metric === k),
   color = (c) => colors[sel.indexOf(c)],
   hs = () => key.startsWith("hs");
+const scaleDisplay = (v, unit) =>
+  unit === "千新台币" || unit === "千吨" ? v * 1000 : v;
+const prettyUnit = (u) =>
+  u === "千新台币" ? "新台币" : u === "千吨" ? "吨" : u;
 const val = (v, u = "") => {
   if (v == null) return "—";
+  v = scaleDisplay(v, u);
   let scale = 1,
     suffix = "";
   for (const [limit, tag] of [
@@ -90,12 +108,18 @@ const dot = (c) => {
   return s;
 };
 function updateOptions() {
-  const q = $("search").value.trim().toLowerCase();
-  const entries = list.markets
+  const q = $("search")
+    .value.trim()
+    .toLowerCase()
+    .replace("台积电", "台積電")
+    .replace("tsmc", "2330");
+  const entries = (raw?.labels ? Object.keys(raw.rows) : list.markets)
     .filter(
       (c) =>
         !sel.includes(c) &&
-        [c, name(c), english.of(c)].some((x) => x.toLowerCase().includes(q)),
+        [c, name(c), raw?.labels ? c : english.of(c)].some((x) =>
+          x.toLowerCase().includes(q),
+        ),
     )
     .sort(
       (a, b) =>
@@ -103,7 +127,7 @@ function updateOptions() {
     );
   $("options").replaceChildren(
     new Option(
-      entries.length ? "+ 添加市场  ·  " + entries.length : "没有匹配的市场",
+      entries.length ? "+ 添加对比  ·  " + entries.length : "没有匹配的市场",
       "",
     ),
     ...entries.map(
@@ -169,7 +193,7 @@ function select(k) {
   press("flow", +outgoing);
   const chain = $("chain");
   chain.replaceChildren();
-  chain.hidden = group !== groups[0];
+  chain.hidden = group !== "芯片与电子";
   if (!chain.hidden)
     for (const [code, title] of [
       ["381800", "掺杂材料"],
@@ -184,11 +208,26 @@ function select(k) {
       if (chain.children.length) chain.append(node("span", "/"));
       chain.append(button(title, () => select(id), id === key));
     }
+  if (group === "供需与库存") {
+    chain.hidden = false;
+    for (const [part, title] of [
+      ["production", "产量"],
+      ["use", "国内消费"],
+      ["imports", "进口量"],
+      ["exports", "出口量"],
+      ["stocks", "期末库存"],
+    ]) {
+      const id = k.split("_")[0] + "_" + part;
+      chain.append(button(title, () => select(id), id === k));
+    }
+  }
   load(k);
 }
 async function load(k) {
   const stamp = ++version;
   $("data").hidden = true;
+  const prior = raw;
+  if (prior && !prior.labels) marketsSaved = sel.slice();
   raw = null;
   $("coverage").textContent = "";
   $("state").textContent = "正在核对" + item(k).label + "…";
@@ -197,12 +236,58 @@ async function load(k) {
     const data = await get("/" + k);
     if (stamp !== version) return;
     raw = data;
+    if (!loadedHash) {
+      const [id, ...refs] = location.hash.slice(1).split(".");
+      if (
+        id === k &&
+        refs.length &&
+        refs.length <= 12 &&
+        refs.every(
+          (c) =>
+            Object.hasOwn(raw.rows, c) ||
+            (!raw.labels && list.markets.includes(c)),
+        )
+      )
+        sel = [...new Set(refs)];
+      else if (raw.labels || raw.indicator.group === "供需与库存")
+        sel = preset();
+      loadedHash = true;
+    } else if (raw.labels) {
+      if (!prior?.labels || !sel.every((c) => Object.hasOwn(raw.rows, c)))
+        sel = preset();
+    } else if (
+      raw.indicator.group === "供需与库存" &&
+      prior?.indicator.group !== raw.indicator.group
+    )
+      sel = preset();
+    else if (
+      !prior ||
+      prior.labels ||
+      (prior.indicator.group === "供需与库存" &&
+        raw.indicator.group !== "供需与库存")
+    )
+      sel =
+        prior?.indicator.group === "供需与库存"
+          ? core.slice()
+          : marketsSaved.slice();
+    $("search").value = "";
+    $("search").placeholder = k.startsWith("tw_")
+      ? "输入公司代码或简称"
+      : raw.labels
+        ? "搜索价格基准"
+        : "输入名称或两位代码";
+    $("reset").textContent = "恢复默认";
+    $("leaders").hidden = !!raw.labels && !k.startsWith("tw_");
     const annual = data.indicator.frequency === "Y";
     const periods = data.periods;
     cut = periods.at(-1);
     $("coverage").textContent =
       Object.keys(raw.rows).length +
-      " 地有记录  ·  " +
+      (k.startsWith("tw_")
+        ? " 家公司  ·  "
+        : raw.labels
+          ? " 项基准  ·  "
+          : " 地有记录  ·  ") +
       (annual ? "年度" : "月度") +
       "  /  " +
       data.indicator.unit;
@@ -263,7 +348,9 @@ function render() {
               ),
             ]),
           );
-  pos = aligned.periods.length - 1;
+  pos = latest_common
+    ? aligned.periods.indexOf(latest_common)
+    : aligned.periods.length - 1;
   chips();
   press("mode", view);
   $("title").textContent = m.label;
@@ -272,15 +359,15 @@ function render() {
     "  ·  " +
     (hs() ? "HS " + m.code + "  ·  " : "") +
     (view === 0
-      ? m.unit
+      ? prettyUnit(m.unit)
       : view === 1
         ? "同比 " + (aligned.change_unit === "pp" ? "百分点" : "%")
         : aligned.periods[base] + " = 100");
   $("common").disabled = !latest_common;
   $("scope").textContent = latest_common
-    ? "最新共同期 " + latest_common + " · 点击市场可突出曲线"
-    : "当前范围没有覆盖全部所选市场的共同期";
-  $("col").textContent = m.unit;
+    ? "最新共同期 " + latest_common + " · 点击名称突出曲线"
+    : "当前范围没有覆盖全部所选对象的共同期";
+  $("col").textContent = prettyUnit(m.unit);
   $("growth").textContent = aligned.change_unit === "pp" ? "同比 / 点" : "同比";
   $("checked").textContent =
     { published: "已发布", bundled: "随附快照", cached: "上次缓存" }[
@@ -299,6 +386,9 @@ function render() {
     raw.metric === "demand" ? "香港本地用电请查看港日月表。" : "",
     raw.note,
     "空值留白，不补零。",
+    ["千吨", "千新台币"].includes(m.unit)
+      ? "图中数值已乘一千，逐期表和导出保留原始单位。"
+      : "",
     Date.now() - Date.parse(raw.checked) > 3 * 864e5
       ? "数据源已超过三天未核对。"
       : "",
@@ -308,9 +398,15 @@ function render() {
     ...raw.source_urls.map((u, i) => {
       const a = node(
         "a",
-        ["原始数据 ↗　", "使用条款 ↗　", "台湾地区原表 ↗　", "开放条款 ↗"][
-          i
-        ],
+        [
+          "原始数据 ↗　",
+          "使用条款 ↗　",
+          "台湾地区原表 ↗　",
+          "开放条款 ↗　",
+          "香港原表 ↗　",
+          "香港条款 ↗　",
+          "月均汇率 ↗",
+        ][i],
       );
       a.href = u;
       return a;
@@ -430,7 +526,12 @@ function draw() {
   ctx.strokeStyle = "#243039";
   for (let j = 0; j <= 4; j++) {
     const v = lo + (span * j) / 4;
-    ctx.fillText(val(v), pad - 8, y(v) + 4, pad - 9);
+    ctx.fillText(
+      val(v, view === 0 ? raw.indicator.unit : ""),
+      pad - 8,
+      y(v) + 4,
+      pad - 9,
+    );
     ctx.beginPath();
     ctx.moveTo(pad, y(v));
     ctx.lineTo(w - 10, y(v));
@@ -531,7 +632,7 @@ $("options").onchange = () => {
   const c = $("options").value;
   if (!c) return;
   if (sel.length >= 12) {
-    $("state").textContent = "最多选择 12 地，请先移除一个市场。";
+    $("state").textContent = "最多选择 12 项，请先移除一项。";
     $("options").value = "";
     return;
   }
@@ -541,7 +642,7 @@ $("options").onchange = () => {
   render();
 };
 $("reset").onclick = () => {
-  sel = core.slice();
+  sel = preset();
   $("search").value = "";
   chips();
   render();
@@ -610,6 +711,12 @@ $("copy").onclick = async () => {
 };
 try {
   list = await get("");
+  const priority = ["自主申报贸易", "企业经营", "供需与库存", "商品价格"];
+  list.metrics.sort(
+    (a, b) =>
+      (priority.includes(a.group) ? priority.indexOf(a.group) : 9) -
+      (priority.includes(b.group) ? priority.indexOf(b.group) : 9),
+  );
   $("universe").textContent =
     list.markets.length +
     " 个国家和地区  /  " +
@@ -622,7 +729,7 @@ try {
     markets.every((c) => list.markets.includes(c))
   )
     sel = [...new Set(markets)];
-  select(item(k) ? k : "hs8542_in");
+  select(item(k) ? k : "reported_exports");
 } catch {
   $("universe").textContent = "指标目录加载失败，请刷新页面。";
 }

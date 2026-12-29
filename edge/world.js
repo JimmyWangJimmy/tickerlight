@@ -5,6 +5,10 @@ function worldMetric(metric) {
     in: "欧盟 27 国自各地进口",
     out: "欧盟 27 国向各地出口",
     ember: "各地电力月表",
+    psd: "USDA 各地市场年度（含估计及预测）",
+    pink: "世界银行月度基准价",
+    twse: "台湾上市公司披露",
+    oecd: "各经济体对全球货物贸易 · 未季调",
     wdi: "各地年度总量或比率",
   }[type];
   return { metric, group, label, unit, frequency, code, scope };
@@ -16,12 +20,58 @@ function worldList() {
     notes: [
       "Use ISO-2 codes. The universe is a union. Availability varies by period and metric.",
       "HS _in = EU27 imports from partner, _out = EU27 exports to partner, including intra-EU trade. Do not add overlapping headings. Values are not unit shipments.",
+      "For tw_sales and tw_ytd use TWSE IDs such as 2330, 2454. Search by name. price_oil: BRENT, WTI, DUBAI. price_gas: USGAS, EUGAS, JPLNG. price_metals: COPPER ALUMINUM TIN ZINC NICKEL LEAD. price_grain: CORN SOY WHEAT RICE MEAL. Other metrics use ISO-2. Agricultural years are marketing years including estimates.",
       "Yearly WDI imports/exports cover all partners. TW trade and port totals use 12 local monthly releases. Electricity demand is distinct from final use.",
     ],
   };
 }
 function worldCredits(metric) {
   const [, , , , code, kind] = worldIndex.catalog[metric];
+  if (kind === "psd")
+    return {
+      source:
+        "USDA Foreign Agricultural Service · Production, Supply and Distribution · " +
+        code,
+      source_urls: [
+        "https://apps.fas.usda.gov/psdonline/app/index.html#/app/downloads",
+      ],
+      note: "各地市场年度起始月不同，含估计与预测，可能修订。库存为期末存量，消费含国内用途。不可把市场年度当作自然年。",
+    };
+  if (kind === "twse")
+    return {
+      source:
+        "台湾证券交易所 · 上市公司每月营业收入汇总表 · 政府資料開放授權條款第 1 版",
+      source_urls: [
+        "https://data.gov.tw/dataset/18420",
+        "https://data.gov.tw/license",
+      ],
+      note: "单位为千新台币。仅纳入台湾上市公司。首次披露只覆盖本期、可用上期及去年同期，之后逐月积累。营收不能代表利润。",
+    };
+  if (kind === "pink")
+    return {
+      source:
+        "World Bank · Commodity Price Data (Pink Sheet) · TickerLight 整理",
+      source_urls: [
+        "https://www.worldbank.org/en/research/commodity-markets",
+        "https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets",
+      ],
+      note: "名义美元月度基准价。bbl 为桶，mt 为公吨，mmbtu 为百万英热单位。各报价的品质、交货条件和地点不同。",
+    };
+  if (kind === "oecd")
+    return {
+      source:
+        "OECD · International Merchandise Trade Statistics (DSD_IMTS) · 台湾地区财政部门 · 香港统计处及金管局 · " +
+        hkOwner,
+      source_urls: [
+        "https://data-explorer.oecd.org/vis?df%5Bag%5D=OECD.SDD.TPS&df%5Bid%5D=DSD_IMTS%40DF_IMTS",
+        "https://www.oecd.org/en/about/terms-conditions.html",
+        "https://data.gov.tw/dataset/8378",
+        "https://data.gov.tw/license",
+        ...csdInfo("410-50001"),
+        "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-periodaverage/",
+      ],
+      note: "各地报告的全球货物贸易，OECD 月表剔除已标示估算和预测。台湾地区取当地美元月报。香港以金管局月均汇率换算，非官方美元值。差额为出口减进口。",
+    };
   if (kind === "ember")
     return {
       source:
@@ -81,7 +131,11 @@ function worldIssue(a) {
     return "Unknown series. See world_catalog.";
   if (
     new Set(a.markets).size !== a.markets.length ||
-    a.markets.some((c) => !worldIndex.markets.includes(c))
+    a.markets.some((c) =>
+      /^(tw_|price_)/.test(a.metric)
+        ? !/^[A-Z0-9]{2,12}$/.test(c)
+        : !worldIndex.markets.includes(c),
+    )
   )
     return "Select distinct ISO-2 markets from world_catalog.";
 }
@@ -97,6 +151,7 @@ function worldCompare(e) {
       e.periods,
       indicator.unit,
     ),
+    labels: e.labels,
     indicator,
     delivery,
     checked,
@@ -123,7 +178,7 @@ function validWorld(data, metric) {
     m = worldIndex.catalog[metric][3] === "M";
   if (
     !Array.isArray(p) ||
-    p.length < (m ? 18 : 5) ||
+    p.length < (metric.startsWith("tw_") ? 13 : m ? 18 : 5) ||
     p.length > 60 ||
     !p.every(
       (t, i) =>
@@ -135,10 +190,21 @@ function validWorld(data, metric) {
     return false;
   const rows = Object.entries(data.rows || {});
   return (
-    rows.length >= 10 &&
+    rows.length >=
+      (metric.startsWith("tw_")
+        ? 700
+        : ["pink", "psd"].includes(worldIndex.catalog[metric][5])
+          ? 3
+          : 10) &&
     rows.every(
       ([c, a]) =>
-        worldIndex.markets.includes(c) &&
+        (/^(tw_|price_)/.test(metric)
+          ? (metric.startsWith("tw_") ? /^\d{4,6}$/ : /^[A-Z]{2,12}$/).test(
+              c,
+            ) &&
+            typeof data.labels?.[c] === "string" &&
+            data.labels[c].length < 50
+          : worldIndex.markets.includes(c)) &&
         Array.isArray(a) &&
         a.length === p.length &&
         a.every((x) => x === null || Number.isFinite(x)),
@@ -155,7 +221,7 @@ async function worldLoad(db, metric) {
   return worldPending.get(metric);
 }
 async function worldFetch(db, metric) {
-  const key = "world:v1:" + metric;
+  const key = "world:v2:" + metric;
   const cache = await get(db, key).catch(() => null);
   if (cache?.retry > now()) return cache;
   let data = cache?.data,
@@ -169,7 +235,7 @@ async function worldFetch(db, metric) {
     );
     if (response.ok) {
       const body = await response.text();
-      const next = body.length < 200000 && JSON.parse(body);
+      const next = body.length < 600000 && JSON.parse(body);
       if (
         validWorld(next, metric) &&
         (!data ||
@@ -210,6 +276,163 @@ async function worldPublic(db, metric) {
       indicator: worldMetric(metric),
       ...worldCredits(metric),
     },
-    { headers: { "Cache-Control": "public, max-age=300" } },
+    { headers: noStore },
   );
+}
+
+const researchHome =
+  "https://tickerlight-mcp.jimmywang000.chatgpt.site/global#";
+function defaultsFor(metric, data) {
+  if (metric.startsWith("tw_"))
+    return ["2330", "2454", "2317", "2303", "3711", "2382"].filter(
+      (c) => data.rows[c],
+    );
+  if (metric.startsWith("price_")) return Object.keys(data.rows);
+  if (worldIndex.catalog[metric][5] === "psd")
+    return ["CN", "US", "IN", "BR", "AR", "JP"].filter((c) => data.rows[c]);
+  return ["CN", "US", "KR", "TW", "JP", "HK"];
+}
+function docsTools() {
+  return [
+    [
+      "search",
+      "query",
+      "Use this when finding TickerLight statistical series by identifier, topic or TWSE issuer code/name. Returns document IDs and source links.",
+    ],
+    [
+      "fetch",
+      "id",
+      "Use this when reading a statistical series document returned by search. Includes sample observations, dates, units and source links. For other entities use compare_markets.",
+    ],
+  ].map(([name, p, description]) => ({
+    name,
+    description,
+    inputSchema: {
+      type: "object",
+      properties: { [p]: { type: "string", minLength: 1, maxLength: 100 } },
+      required: [p],
+      additionalProperties: false,
+    },
+    outputSchema:
+      name === "search"
+        ? {
+            type: "object",
+            properties: {
+              results: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    title: { type: "string" },
+                    url: { type: "string" },
+                  },
+                  required: ["id", "title", "url"],
+                },
+              },
+            },
+            required: ["results"],
+          }
+        : {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              title: { type: "string" },
+              text: { type: "string" },
+              url: { type: "string" },
+            },
+            required: ["id", "title", "text", "url"],
+          },
+    annotations: {
+      readOnlyHint: true,
+      openWorldHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+    },
+  }));
+}
+async function documentTool(name, a, db) {
+  const ok = (data) => ({
+    structuredContent: data,
+    content: [{ type: "text", text: JSON.stringify(data) }],
+  });
+  if (name === "search") {
+    const q = a.query.trim().toLowerCase(),
+      results = [];
+    if (!q) return ok({ results });
+    if (/^[0-9]{4,6}$|[\u3400-\u9fff]/.test(q) || q === "tsmc") {
+      const { data } = await worldLoad(db, "tw_sales");
+      for (const [code, title] of Object.entries(data.labels)) {
+        if (
+          (code + " " + title).includes(
+            q.replace("台积电", "台積電").replace("tsmc", "2330"),
+          )
+        )
+          results.push({
+            id: "tw_sales." + code,
+            title: title + " · " + code + " 月营收",
+            url: researchHome + "tw_sales." + code,
+          });
+        if (results.length >= 8) break;
+      }
+    }
+    for (const m of worldList().metrics) {
+      const desc = [
+        m.metric,
+        m.metric.replaceAll("_", " "),
+        m.group,
+        m.label,
+        m.code,
+        m.scope,
+        {
+          psd: "inventory stocks supply demand 农业",
+          pink: "prices commodity",
+          twse: "revenue sales",
+          oecd: "global trade customs",
+        }[worldIndex.catalog[m.metric][5]] || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (q.split(/\s+/).every((t) => desc.includes(t)))
+        results.push({
+          id: m.metric,
+          title: m.label + " · " + m.scope,
+          url: researchHome + m.metric,
+        });
+    }
+    return ok({ results: results.slice(0, 30) });
+  }
+  const [metric, firm, ...more] = a.id.split(".");
+  const invalid = {
+    isError: true,
+    content: [{ type: "text", text: "Use a document ID returned by search." }],
+  };
+  if (
+    more.length ||
+    !Object.hasOwn(worldIndex.catalog, metric) ||
+    (firm !== undefined && (metric !== "tw_sales" || !/^\d{4,6}$/.test(firm)))
+  )
+    return invalid;
+  const { data, delivery } = await worldLoad(db, metric);
+  if (firm && !data.rows[firm]) return invalid;
+  const markets = firm ? [firm] : defaultsFor(metric, data);
+  const indicator = worldMetric(metric);
+  const result = worldCompare({
+    indicator,
+    checked: data.checked,
+    times: data.periods,
+    delivery,
+    metric,
+    markets,
+    rows: data.rows,
+    labels: Object.fromEntries(markets.map((c) => [c, data.labels?.[c] || c])),
+    periods: 6,
+  });
+  return ok({
+    id: a.id,
+    title:
+      indicator.label + " · " + (firm ? data.labels[firm] : indicator.scope),
+    url: researchHome + a.id,
+    text: JSON.stringify(result),
+  });
 }

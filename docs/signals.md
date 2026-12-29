@@ -2,7 +2,7 @@
 
 [打开数据研究](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · [MCP 接入](remote.md) · [契约](../edge/signals.py) · [计算与来源](../edge/signals.js)
 
-登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 24 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
+登录网站后，可在研究区直接运行查询。外部 Agent 通过 OAuth连接同一个托管服务。网站与 API 分别隔离快照。托管版有 26 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
 
 用 `world_catalog` 查询[全球对比](global.md)指标和市场代码。
 

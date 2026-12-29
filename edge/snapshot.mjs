@@ -11,7 +11,7 @@ for (const key of Object.keys(index.catalog)) {
   const data = read(key);
   if (key !== data.metric || !data.periods.length) throw Error(key);
   seed[key] = data;
-  for (const c of Object.keys(data.rows)) markets.add(c);
+  if (!data.labels) for (const c of Object.keys(data.rows)) markets.add(c);
 }
 index.markets = [...markets].sort();
 index.checked = Object.values(seed)
