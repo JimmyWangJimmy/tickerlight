@@ -8,7 +8,7 @@
 
 [研究 Harness 与数据接口](docs/research.md) · [手机](docs/today-mobile.png) · [掌机摘要](docs/today-handheld.png) · [合成数据](benchmarks/demo.json)
 
-完成下方安装后，运行 `make benchmark` 离线复测 30 个场景。运行 `.venv/bin/python -m tickerlight.lab demo --code NVDA --task challenge` 查看反证。无需行情账户、模型或硬件。
+完成下方安装后，运行 `make benchmark` 离线复测 32 个场景。运行 `.venv/bin/python -m tickerlight.lab demo --code NVDA --task challenge` 查看反证。无需行情账户、模型或硬件。
 
 [English](README.en.md) · [硬件与恢复](docs/board.md) · [数据与规则](docs/design.md) · [参与开发](CONTRIBUTING.md)
 

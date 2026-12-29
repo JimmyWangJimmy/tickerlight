@@ -49,6 +49,17 @@ def block(c, t):
     return dt.date().isoformat(), 2 if not c.startswith("us") and dt.hour >= 13 else 1
 
 
+def regular_cutoff(c, t):
+    """Quotes may keep ticking in a recess, while regular bars stop on the bell."""
+    dt = market.local(c, t)
+    minute = dt.hour * 60 + dt.minute
+    close = 900 if c[:2] in ("sh", "sz") else 960
+    if not c.startswith("us") and minute < 780:
+        close = 720 if c.startswith("hk") else 690
+    bell = dt.replace(hour=close // 60, minute=close % 60, second=0, microsecond=0)
+    return min(t, int(bell.timestamp()))
+
+
 def stamp(c, t):
     return market.local(c, t).strftime("%m/%d %H:%M %Z") if t else "—"
 
@@ -330,8 +341,8 @@ def normalize(packet):
                     warns.append(f"缺 {x['missing']} 分钟")
         if len(valid) < 2:
             warns.append("分时样本不足")
-        if valid and t - x["points"][-1][0] > 120:
-            warns.append("分时落后报价超过 2 分钟，暂停量价推断")
+        if valid and regular_cutoff(c, t) - x["points"][-1][0] > 120:
+            warns.append("分时落后常规交易时段超过 2 分钟，暂停量价推断")
             x["points"] = []
         if src != "demo":
             for entry in row["news"][:10]:

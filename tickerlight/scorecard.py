@@ -96,6 +96,27 @@ def cases():
         )
     ]
     yield "lunch-reset", harness.run(d, c)["series"]["pulse"] is None
+    # Providers can refresh timestamps during lunch or after the bell.
+    for code, hour, minute, gap, expected in [
+        ("sh600519", 11, 30, 17, "break"),
+        ("usNVDA", 16, 0, 397, "closed"),
+    ]:
+        dt = datetime(
+            2025, 3, 18, hour, minute, tzinfo=ZoneInfo(market.ZONES[code[:2]])
+        )
+        bell = int(dt.timestamp())
+        now = bell + gap * 60
+        bars = [[bell - i * 60, 100 - i, 1000] for i in reversed(range(27))]
+        quote = dict(code=code, ts=now, prev=90, last=100, state="closed", history=bars)
+        doc = ledger.collect(dict(source="opend", now=now, rows=[quote]))
+        saved = harness.run(doc, code)
+        yield (
+            "quote-ticks-after-" + expected,
+            saved["subject"]["state"] == expected
+            and len(saved["series"]["path"]) == 27
+            and saved["series"]["pulse"] > 0,
+        )
+
     # Stub only the provider envelope for boundary tests, never a live response.
     d = deepcopy(p)
     d["source"] = "opend"
