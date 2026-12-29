@@ -316,7 +316,17 @@ class Runtime:
                             )
                             for key in keys:
                                 self.key(key)
-                        deadline = time.monotonic() + (0.14 if board.adv else 0.35)
+                        # While streaming, let the FIFO refill before routine status
+                        # exchanges. Keys and cancellation also arrive with audio ACKs.
+                        streaming = (
+                            board.wireless
+                            and board.adv
+                            and self.voice.pcm
+                            and self.voice.audio
+                        )
+                        deadline = time.monotonic() + (
+                            0.35 if streaming or not board.adv else 0.14
+                        )
                     if board.adv:
                         self.voice.pump(board)
             except (ValueError, OSError) as exc:

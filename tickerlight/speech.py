@@ -40,6 +40,11 @@ def cn_number(value):
 
 def pronounce(text):
     text = re.sub(r"(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", "", text[:320])
+    text = re.sub(
+        r"(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)",
+        lambda m: f"{int(m[1])}点" + (f"{int(m[2])}分" if int(m[2]) else "整"),
+        text,
+    )
     text = re.sub(r"[^\w\s，。！？：、；+.%-]", " ", text)
     for code, word in {
         "OpenD": "富途",
@@ -65,8 +70,8 @@ def synth(text, rate=16000):
     """Render to mono PCM in a private temporary directory. No host playback."""
     text = pronounce(text)
     filters = (
-        "highpass=f=175:p=2,equalizer=f=350:t=q:w=1:g=-2.5,"
-        "equalizer=f=2600:t=q:w=1.1:g=2,lowpass=f=7900:p=2,"
+        "highpass=f=190:p=2,equalizer=f=350:t=q:w=1:g=-4.0,"
+        "equalizer=f=2500:t=q:w=1.1:g=2.8,lowpass=f=7900:p=2,"
         "aresample=" + str(rate) + ":filter_size=64,"
         "volume=2dB,alimiter=limit=0.71:level=false:latency=true"
     )
@@ -93,7 +98,7 @@ def synth(text, rate=16000):
                 "-ac",
                 "1",
                 "-t",
-                "32",
+                "40",
                 "-f",
                 "s16le",
                 "-",

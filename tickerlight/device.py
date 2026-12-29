@@ -1,6 +1,7 @@
 """Bounded USB serial request/ack exchange. No firmware writes."""
 
 import time
+import base64
 
 import serial
 from serial.tools.list_ports import comports
@@ -51,17 +52,20 @@ class Board:
     def request(self, line, prefix):
         raw = (line + "\n").encode("ascii")
         self.port.write(raw)
-        end = time.monotonic() + 1.4
         # A serial timeout may split one line. Never replay pairing, audio
         # or image chunks. Only probes and sequenced lamp states are idempotent.
         retry = not self.wireless and (
             line in ("TL1 ?", "TL2 ?") or line.startswith("TL1 S ")
         )
+        return self.receive(prefix, raw if retry else None)
+
+    def receive(self, prefix, retry=None):
+        end = time.monotonic() + 1.4
         pending = b""
         while time.monotonic() < end:
             if retry and time.monotonic() > end - 0.85 and not pending:
-                self.port.write(raw)
-                retry = False
+                self.port.write(retry)
+                retry = None
             pending += self.port.read_until(size=1024 - len(pending))
             if not pending.endswith(b"\n"):
                 if len(pending) >= 1024:
@@ -85,6 +89,34 @@ class Board:
                 self.last_key = int(parts[2])
                 self.keys.append(parts[3])
         raise OSError("没有收到 TL1 确认")
+
+    def pcm_burst(self, turn, pcm, depth):
+        """Batch at most three complete commands under one Wi-Fi write.
+
+        The Cardputer reserves three mixer slots, leaving nine in its FIFO.
+        It reports depth after each enqueue. Playback can only increase free
+        space between responses. When full, probe with ONE packet so WAIT
+        never creates a gap before another accepted packet.
+        """
+        window = max(1, min(3, 9 - depth))
+        packets = [
+            pcm[i : i + 1920] for i in range(0, min(len(pcm), window * 1920), 1920)
+        ]
+        self.port.write(
+            b"".join(b"TL2 B %d " % turn + base64.b64encode(x) + b"\n" for x in packets)
+        )
+        # Drain all replies before issuing a heartbeat or any other command.
+        replies = [self.receive(["TL2", "BUF"]) for _ in packets]
+        if replies == [["WAIT"]]:
+            return 0, 9
+        if any(x == ["DROP"] for x in replies):
+            return 0, 0
+        if not all(
+            len(x) == 2 and x[0] == "OK" and x[1].isdigit() and 1 <= int(x[1]) <= 9
+            for x in replies
+        ):
+            raise OSError("音频批次回执异常，停止本轮播放")
+        return sum(map(len, packets)), int(replies[-1][1])
 
     def hello(self, first=False):
         reply = self.request("TL1 ?", ["TL1", "HELLO"])

@@ -55,8 +55,22 @@ class Voice:
         self.message = ""
         self.off = False
         self.busy = threading.BoundedSemaphore(1)
+        self.depth = 0
+        self.stream = {}
+        self.last_accept = None
 
     def stage_to(self, status):
+        if status == "speak":
+            self.depth = 0
+            self.last_accept = None
+            self.stream = dict(
+                accepted=0,
+                waits=0,
+                batches=0,
+                max_gap_ms=0,
+                expected_samples=len(self.audio) // 2 if self.pcm else 0,
+                ended=False,
+            )
         self.stage = status
         self.since = time.monotonic()
 
@@ -91,6 +105,7 @@ class Voice:
             ready=bool(self.ai),
             message=self.message,
             latest=self.result,
+            stream=dict(self.stream),
         )
 
     def controls(self):
@@ -185,6 +200,8 @@ class Voice:
         elif turn != self.turn:
             return
         elif kind in ("CANCEL", "DONE"):
+            if kind == "DONE" and self.stage == "speak" and not self.audio:
+                self.stream["ended"] = True
             self.reset()
         elif self.stage == "listen" and kind == "MIC":
             try:
@@ -333,7 +350,10 @@ class Voice:
             for event in board.events:
                 self.event(event)
             board.events = []
-            chunk = self.audio[: 1920 if self.pcm else 640]
+            burst = self.pcm and board.wireless is True and board.info.get("os") == 1
+            chunk = self.audio[: 5760 if burst else 1920 if self.pcm else 640]
+            depth = self.depth
+            turn = self.turn
             epoch = self.epoch
             stop = self.off
             self.off = False
@@ -341,6 +361,35 @@ class Voice:
                 chunk = b""
         if stop:
             board.request("TL2 STOP", ["TL2", "OK"])
+        if chunk and burst:
+            consumed, depth = board.pcm_burst(turn, chunk, depth)
+            with self.rt.lock:
+                if epoch != self.epoch:
+                    return
+                if not depth:
+                    self.reset("设备已取消播放")
+                    return
+                self.depth = depth
+                self.stream["batches"] += 1
+                if consumed:
+                    now = time.monotonic()
+                    if self.last_accept is not None:
+                        self.stream["max_gap_ms"] = max(
+                            self.stream["max_gap_ms"],
+                            round((now - self.last_accept) * 1000),
+                        )
+                    self.last_accept = now
+                    self.audio = self.audio[consumed:]
+                    self.stream["accepted"] += (consumed + 1919) // 1920
+                else:
+                    self.stream["waits"] += 1
+                finish = not self.audio
+            if finish:
+                board.request("TL2 FIN", ["TL2", "OK"])
+            elif depth >= 9 and not board.events:
+                # Pace only with at least 360 ms in the FIFO. No per-frame delay.
+                time.sleep(0.021)
+            return
         if chunk:
             data = base64.b64encode(chunk).decode("ascii")
             mode = "B" if self.pcm else "P"

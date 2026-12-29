@@ -163,3 +163,80 @@ class Cardputer(unittest.TestCase):
         self.v.pump(board)
         board.request.assert_called_with("TL2 FIN", ["TL2", "OK"])
         self.assertEqual(self.v.audio, b"")
+
+    def wireless_board(self, *lines):
+        port = Mock()
+        port.read_until.side_effect = [(line + "\n").encode() for line in lines]
+        board = Board(port)
+        board.adv = board.wireless = True
+        board.info = {"os": 1}
+        return board
+
+    def start_pcm(self, raw):
+        self.v.turn = 4
+        self.v.pcm = True
+        self.v.audio = memoryview(raw)
+        self.v.stage_to("speak")
+
+    def test_burst_preserves_pcm_and_handles_backpressure(self):
+        b = self.wireless_board(
+            "TL2 BUF OK 1",
+            "TL2 BUF OK 2",
+            "TL2 BUF OK 3",
+            "TL2 BUF OK 4",
+            "TL2 BUF OK 5",
+            "TL2 BUF OK 6",
+            "TL2 BUF OK 7",
+            "TL2 BUF OK 8",
+            "TL2 BUF OK 9",
+            "TL2 BUF WAIT",
+            "TL2 BUF OK 9",
+            "TL2 OK",
+        )
+        pcm = bytes(range(256)) * 68
+        self.start_pcm(pcm)
+        for _ in range(5):
+            self.v.pump(b)
+        writes = [call.args[0] for call in b.port.write.call_args_list]
+        self.assertEqual([len(raw.splitlines()) for raw in writes], [3, 3, 3, 1, 1, 1])
+        self.assertEqual(writes[3], writes[4])
+        self.assertEqual(writes[-1], b"TL2 FIN\n")
+        restored = b"".join(
+            base64.b64decode(line.split()[-1])
+            for raw in writes[:3] + [writes[4]]
+            for line in raw.splitlines()
+        )
+        self.assertEqual(restored, pcm)
+        self.assertEqual(self.v.stream["accepted"], 10)
+        self.assertEqual(self.v.stream["waits"], 1)
+        self.v.event(["DONE", "4"])
+        self.assertTrue(self.v.stream["ended"])
+
+    def test_interrupted_burst_drains_all_acks_without_replay(self):
+        b = self.wireless_board(
+            "TL2 BUF OK 1", "TL2 CANCEL 4", "TL2 BUF DROP", "TL2 BUF DROP", "TL2 OK"
+        )
+        self.start_pcm(bytes(1920 * 8))
+        self.v.pump(b)
+        self.assertFalse(self.v.audio)
+        self.assertEqual(b.events, [["CANCEL", "4"]])
+        self.v.pump(b)
+        self.assertEqual(b.port.write.call_count, 1)
+        self.assertFalse(self.v.stream["ended"])
+        self.assertEqual(b.request("TL2 STOP", ["TL2", "OK"]), [])
+
+    def test_reserved_slots_and_ambiguous_acks(self):
+        b = self.wireless_board("TL2 BUF OK 8", "TL2 BUF OK 9")
+        self.assertEqual(b.pcm_burst(2, bytes(5760), 7), (3840, 9))
+        b = self.wireless_board("TL2 BUF WAIT", "TL2 BUF OK 4")
+        with self.assertRaises(OSError):
+            b.pcm_burst(2, bytes(3840), 7)
+        self.assertEqual(b.port.write.call_count, 1)
+
+    def test_spoken_clock_and_percent(self):
+        from tickerlight.speech import pronounce
+
+        self.assertEqual(
+            pronounce("10:02:25，350.20港元，跌0.45%"),
+            "十点二分，三百五十点二零港元，跌百分之零点四五",
+        )
