@@ -251,12 +251,21 @@ def validate(key, rows):
             raise ValueError("Inconsistent power total")
 
 
+def attribution(key):
+    return (
+        "METI Japan, Current Survey of Production 2360 via e-Stat. https://www.e-stat.go.jp/en/terms-of-use"
+        if key == "chips"
+        else "Hong Kong SAR Government, Census and Statistics Department (410-50001 and 915-91201) and Transport and Logistics Bureau via DATA.GOV.HK. IP in data and copies belongs to the Government and relevant organisations. https://data.gov.hk/en/terms-and-conditions"
+    ) + " Edited by TickerLight."
+
+
 def collect(key):
     rows, files = japan() if key == "chips" else (hk(download(URLS[key]), key), [])
     validate(key, rows)
     print(key, len(rows), max(rows), rows[max(rows)], flush=True)
     return {
         "rows": rows,
+        "credit": attribution(key),
         "files": files,
         "checked": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
@@ -274,7 +283,7 @@ def merge(previous, jobs):
             if max(item["rows"]) < max(old["rows"]) or item["checked"] < old["checked"]:
                 raise ValueError("Refusing time regression")
             result[key] = item
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - isolate each source and fail the quality job
             print(f"Failed {key}: {exc}", flush=True)
             errors.append(key)
             result[key] = old
@@ -287,6 +296,8 @@ if __name__ == "__main__":
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         jobs = {k: pool.submit(collect, k) for k in ("trade", "power", "port", "chips")}
         snapshot, failed = merge(previous, jobs)
+    for name, entry in snapshot.items():
+        entry["retained"] = name in failed
     Path("report/monthly.json").write_text(
         json.dumps(snapshot, separators=(",", ":")) + "\n"
     )

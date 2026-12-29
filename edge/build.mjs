@@ -16,6 +16,8 @@ writeFileSync(
           "index.html",
           "app.js",
           "style.css",
+          "industry.html",
+          "industry.mjs",
           "auto.html",
           "auto.mjs",
           "private.html",
@@ -31,7 +33,10 @@ writeFileSync(
     ";\nassets['mapping.mjs']='export default '+JSON.stringify(definitions)+';';\nconst tools=" +
     JSON.stringify(JSON.parse(read("catalog.json"))) +
     ";\n" +
-    ["feeds", "signals", "study", "auth", "server"]
+    "const initialIndustry=" +
+    JSON.stringify(JSON.parse(read("industry.json"))) +
+    ";\n" +
+    ["feeds", "industry", "signals", "study", "auth", "server"]
       .map((m) => read(m + ".js"))
       .join("\n"),
 );

@@ -11,6 +11,8 @@ function page(path) {
     "/": "index.html",
     "/app.js": "app.js",
     "/style.css": "style.css",
+    "/industry": "industry.html",
+    "/industry.mjs": "industry.mjs",
     "/auto": "auto.html",
     "/auto.mjs": "auto.mjs",
     "/hk-cars.mjs": "hk-cars.mjs",

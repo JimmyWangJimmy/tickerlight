@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>产业数据 · TickerLight</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/industry.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="/" class="brand"
+          ><svg viewBox="0 0 32 32">
+            <path stroke-width="3" d="M0 20H7L11 7L16 26L21 4L24 16H32" /></svg
+          >TickerLight</a
+        >
+        <nav>
+          <a href="/auto">汽车登记</a><a href="/#lab">数据研究</a
+          ><a href="/#start">接入 MCP ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="industry">
+      <div class="micro">INDUSTRY　 /　 MONTHLY</div>
+      <div class="irow">
+        <h1>产业数据</h1>
+        <div class="itabs" id="align">
+          <button aria-pressed="true">各自最新</button
+          ><button aria-pressed="false">对齐月份</button>
+        </div>
+      </div>
+      <p id="state" role="status">正在核对四组月度数据…</p>
+      <div id="iview" hidden>
+        <div id="icards"></div>
+        <div class="irow">
+          <h2 id="ititle"></h2>
+          <div id="windows" class="itabs">
+            <button>6 个月</button><button>12 个月</button
+            ><button>24 个月</button>
+          </div>
+        </div>
+        <div id="segments" class="itabs"></div>
+        <div class="irow">
+          <div id="point" aria-live="polite"></div>
+          <div class="itabs" id="measure">
+            <button>数值</button><button>同比</button>
+          </div>
+        </div>
+        <div id="igraph"></div>
+        <div id="ikey"></div>
+        <div class="irow">
+          <span id="verified"></span><button id="export">下载 JSON ↓</button>
+        </div>
+        <div id="iwarn" role="status"></div>
+        <details>
+          <summary>月度明细</summary>
+          <div class="tableview">
+            <table>
+              <thead>
+                <tr id="columns"></tr>
+              </thead>
+              <tbody id="ivalues"></tbody>
+            </table>
+          </div>
+        </details>
+        <h3>来源与口径</h3>
+        <div id="about"></div>
+        <div id="irefs"></div>
+        <h3>Agent 查询</h3>
+        <div class="irow">
+          <code id="snippet"></code><button id="icopy">复制调用</button>
+        </div>
+        <p>
+          连接已鉴权的 TickerLight MCP
+          后调用。统计值可能修订，查询截止月份不能还原当时已知的数据。
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

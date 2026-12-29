@@ -5052,5 +5052,1113 @@
       "destructiveHint": false,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "hk_merchandise_trade",
+    "description": "Hong Kong customs declarations. Exports FOB, imports CIF, total trade and balance in HKD million. Balance uses level change, not growth. Monthly observations with YoY, MoM and source links. Check latest_available and checked. Use through for calendar alignment, not historical vintages.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "months": {
+          "default": 13,
+          "description": "Calendar months ending at or before through.",
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Months",
+          "type": "integer"
+        },
+        "through": {
+          "anyOf": [
+            {
+              "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional last month YYYY-MM. Omit for latest.",
+          "title": "Through"
+        },
+        "metric": {
+          "default": "exports",
+          "enum": [
+            "exports",
+            "imports",
+            "total",
+            "balance"
+          ],
+          "title": "Metric",
+          "type": "string"
+        }
+      },
+      "title": "TradeQuery",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "MonthlyReport": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "region": {
+              "title": "Region",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "metric": {
+              "title": "Metric",
+              "type": "string"
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "string"
+            },
+            "latest_available": {
+              "title": "Latest Available",
+              "type": "string"
+            },
+            "months": {
+              "items": {
+                "$ref": "#/$defs/Observation"
+              },
+              "title": "Months",
+              "type": "array"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "region",
+            "unit",
+            "metric",
+            "checked",
+            "latest_available",
+            "months",
+            "delivery"
+          ],
+          "title": "MonthlyReport",
+          "type": "object"
+        },
+        "Observation": {
+          "properties": {
+            "month": {
+              "title": "Month",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "number"
+            },
+            "previous_year": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous Year"
+            },
+            "mom_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mom Pct"
+            },
+            "yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Pct"
+            },
+            "yoy_change": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Change"
+            },
+            "components": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Components",
+              "type": "object"
+            }
+          },
+          "required": [
+            "month",
+            "value",
+            "previous_year",
+            "mom_pct",
+            "yoy_pct",
+            "yoy_change",
+            "components"
+          ],
+          "title": "Observation",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonthlyReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[MonthlyReport]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "hk_container_throughput",
+    "description": "Hong Kong container port throughput in thousand TEU, including Kwai Tsing terminals or other facilities. Not freight tonnage. Monthly observations with YoY, MoM and source links. Check latest_available and checked. Use through for calendar alignment, not historical vintages.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "months": {
+          "default": 13,
+          "description": "Calendar months ending at or before through.",
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Months",
+          "type": "integer"
+        },
+        "through": {
+          "anyOf": [
+            {
+              "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional last month YYYY-MM. Omit for latest.",
+          "title": "Through"
+        },
+        "metric": {
+          "default": "total",
+          "enum": [
+            "total",
+            "kwai_tsing",
+            "other"
+          ],
+          "title": "Metric",
+          "type": "string"
+        }
+      },
+      "title": "PortQuery",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "MonthlyReport": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "region": {
+              "title": "Region",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "metric": {
+              "title": "Metric",
+              "type": "string"
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "string"
+            },
+            "latest_available": {
+              "title": "Latest Available",
+              "type": "string"
+            },
+            "months": {
+              "items": {
+                "$ref": "#/$defs/Observation"
+              },
+              "title": "Months",
+              "type": "array"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "region",
+            "unit",
+            "metric",
+            "checked",
+            "latest_available",
+            "months",
+            "delivery"
+          ],
+          "title": "MonthlyReport",
+          "type": "object"
+        },
+        "Observation": {
+          "properties": {
+            "month": {
+              "title": "Month",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "number"
+            },
+            "previous_year": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous Year"
+            },
+            "mom_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mom Pct"
+            },
+            "yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Pct"
+            },
+            "yoy_change": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Change"
+            },
+            "components": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Components",
+              "type": "object"
+            }
+          },
+          "required": [
+            "month",
+            "value",
+            "previous_year",
+            "mom_pct",
+            "yoy_pct",
+            "yoy_change",
+            "components"
+          ],
+          "title": "Observation",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonthlyReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[MonthlyReport]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "hk_electricity_consumption",
+    "description": "Hong Kong local electricity consumption in GWh, by user sector. Excludes gas and exported power. Monthly observations with YoY, MoM and source links. Check latest_available and checked. Use through for calendar alignment, not historical vintages.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "months": {
+          "default": 13,
+          "description": "Calendar months ending at or before through.",
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Months",
+          "type": "integer"
+        },
+        "through": {
+          "anyOf": [
+            {
+              "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional last month YYYY-MM. Omit for latest.",
+          "title": "Through"
+        },
+        "metric": {
+          "default": "total",
+          "enum": [
+            "total",
+            "industrial",
+            "commercial",
+            "domestic",
+            "street"
+          ],
+          "title": "Metric",
+          "type": "string"
+        }
+      },
+      "title": "PowerQuery",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "MonthlyReport": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "region": {
+              "title": "Region",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "metric": {
+              "title": "Metric",
+              "type": "string"
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "string"
+            },
+            "latest_available": {
+              "title": "Latest Available",
+              "type": "string"
+            },
+            "months": {
+              "items": {
+                "$ref": "#/$defs/Observation"
+              },
+              "title": "Months",
+              "type": "array"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "region",
+            "unit",
+            "metric",
+            "checked",
+            "latest_available",
+            "months",
+            "delivery"
+          ],
+          "title": "MonthlyReport",
+          "type": "object"
+        },
+        "Observation": {
+          "properties": {
+            "month": {
+              "title": "Month",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "number"
+            },
+            "previous_year": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous Year"
+            },
+            "mom_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mom Pct"
+            },
+            "yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Pct"
+            },
+            "yoy_change": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Change"
+            },
+            "components": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Components",
+              "type": "object"
+            }
+          },
+          "required": [
+            "month",
+            "value",
+            "previous_year",
+            "mom_pct",
+            "yoy_pct",
+            "yoy_change",
+            "components"
+          ],
+          "title": "Observation",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonthlyReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[MonthlyReport]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "jp_semiconductor_shipments",
+    "description": "Japanese METI report 2360. Semiconductor shipments in thousand units, sales quantity plus other shipments. MCU and memory overlap MOS. No global estimate. Monthly observations with YoY, MoM and source links. Check latest_available and checked. Use through for calendar alignment, not historical vintages.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "months": {
+          "default": 13,
+          "description": "Calendar months ending at or before through.",
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Months",
+          "type": "integer"
+        },
+        "through": {
+          "anyOf": [
+            {
+              "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional last month YYYY-MM. Omit for latest.",
+          "title": "Through"
+        },
+        "metric": {
+          "default": "mos",
+          "enum": [
+            "mos",
+            "mcu",
+            "memory",
+            "linear"
+          ],
+          "title": "Metric",
+          "type": "string"
+        }
+      },
+      "title": "ChipQuery",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "MonthlyReport": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "region": {
+              "title": "Region",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "metric": {
+              "title": "Metric",
+              "type": "string"
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "string"
+            },
+            "latest_available": {
+              "title": "Latest Available",
+              "type": "string"
+            },
+            "months": {
+              "items": {
+                "$ref": "#/$defs/Observation"
+              },
+              "title": "Months",
+              "type": "array"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "region",
+            "unit",
+            "metric",
+            "checked",
+            "latest_available",
+            "months",
+            "delivery"
+          ],
+          "title": "MonthlyReport",
+          "type": "object"
+        },
+        "Observation": {
+          "properties": {
+            "month": {
+              "title": "Month",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "number"
+            },
+            "previous_year": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous Year"
+            },
+            "mom_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mom Pct"
+            },
+            "yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Pct"
+            },
+            "yoy_change": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Change"
+            },
+            "components": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Components",
+              "type": "object"
+            }
+          },
+          "required": [
+            "month",
+            "value",
+            "previous_year",
+            "mom_pct",
+            "yoy_pct",
+            "yoy_change",
+            "components"
+          ],
+          "title": "Observation",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonthlyReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[MonthlyReport]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
   }
 ]

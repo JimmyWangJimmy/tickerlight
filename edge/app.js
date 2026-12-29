@@ -170,6 +170,18 @@ all("[data-format]").forEach(
 format("url");
 for (const [title, items] of [
   [
+    "产业数据",
+    [
+      ["hk_merchandise_trade", "香港进口、出口、贸易总额与差额"],
+      ["hk_container_throughput", "香港集装箱吞吐量及葵青码头分项"],
+      ["hk_electricity_consumption", "香港本地用电量与用户分类"],
+      [
+        "jp_semiconductor_shipments",
+        "日本 MOS、微控制器、存储器、标准线性电路出货量",
+      ],
+    ],
+  ],
+  [
     "研究数据对照",
     [["research_schema", "查询 CSMAR 与 RESSET 常见日行情字段，不含订阅数据"]],
   ],

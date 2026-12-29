@@ -8,7 +8,9 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 18 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
+[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 22 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
+
+[Monthly industry dashboard](https://tickerlight-mcp.jimmywang000.chatgpt.site/industry) · Hong Kong merchandise trade, container throughput, electricity use and Japanese semiconductor shipments. [Methods and sources](docs/industry.md).
 
 [Analyze authorized CSV files in your browser](https://tickerlight-mcp.jimmywang000.chatgpt.site/private). The hosted tool `research_schema` describes common CSMAR and RESSET daily export columns. No subscription data is hosted.
 

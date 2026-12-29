@@ -64,7 +64,7 @@ const init = async () =>
 test("wire contracts and bad input", async () => {
   assert.equal((await call("server/discover")).status, 200);
   const list = (await (await call("tools/list")).json()).result.tools;
-  assert.equal(list.length, 18);
+  assert.equal(list.length, 22);
   assert.ok(list.every((t) => t.annotations.readOnlyHint && t.outputSchema));
   assert.equal(
     (await call("tools/list", {}, {}, { origin: "https://untrusted.invalid" }))
@@ -107,7 +107,8 @@ test("both sessions, pinned evidence, gap handling, expiry and replay", async (t
   const a = await init(),
     b = await init();
   assert.notEqual(a, b);
-  t.mock.method(Date, "now", () => Date.parse("2025-03-18T14:00:10Z"));
+  let tick = Date.parse("2025-03-18T14:00:10Z");
+  t.mock.method(Date, "now", () => tick);
   let count = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
     count++;
@@ -166,7 +167,7 @@ test("both sessions, pinned evidence, gap handling, expiry and replay", async (t
   assert.equal(other.result.structuredContent.status, "unavailable");
   assert.equal((await call("tools/list", {}, a, auth(second.key))).status, 404);
   assert.equal(count, 8);
-  t.mock.method(Date, "now", () => Date.parse("2025-03-18T14:11:10Z"));
+  tick = Date.parse("2025-03-18T14:11:10Z");
   assert.equal(
     (await tool("follow_up", frozen, a)).structuredContent.status,
     "unavailable",
@@ -643,4 +644,98 @@ test("Hong Kong first registrations use a matching denominator, fixed months and
     { DB },
   );
   assert.match(await module.text(), /DATA.GOV.HK/);
+});
+const release = JSON.parse(
+  readFileSync(new URL("./industry.json", import.meta.url)),
+);
+const dashboard = async (db) =>
+  (
+    await api.fetch(new Request("https://example.org/api/industry"), { DB: db })
+  ).json();
+test("official monthly inputs agree across web, authenticated tool, aligned calendar and replay", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    calls++;
+    assert.match(url, /industry-data\/monthly.json$/);
+    return Response.json(release);
+  });
+  const web = await dashboard(DB);
+  assert.equal(web.length, 4);
+  const common = web.map((v) => v.reports[0].through).sort()[0];
+  for (const v of web) {
+    const first = v.reports[0];
+    assert.equal(first.delivery, "scheduled");
+    const q = (await tool(v.name, { months: 24 })).structuredContent;
+    assert.deepEqual(q.data, first);
+    const short = (await tool(v.name, { through: common, months: 6 }))
+      .structuredContent;
+    assert.equal(short.data.months.length, 6);
+    assert.equal(short.data.months.at(-1).month, common);
+    assert.equal(
+      (await tool("verify_research", { snapshot_id: short.snapshot_id }))
+        .structuredContent.data.matched,
+      true,
+    );
+  }
+  const memoryChip = (
+    await tool("jp_semiconductor_shipments", { metric: "memory", months: 1 })
+  ).structuredContent.data.months[0];
+  assert.equal(
+    memoryChip.value,
+    memoryChip.components.sales + memoryChip.components.other_shipments,
+  );
+  const balance = (
+    await tool("hk_merchandise_trade", { metric: "balance" })
+  ).structuredContent.data.months.at(-1);
+  assert.equal(balance.yoy_pct, null);
+  assert.equal(balance.mom_pct, null);
+  assert.equal(balance.yoy_change, balance.value - balance.previous_year);
+  assert.equal(
+    (await tool("hk_container_throughput", { months: 25 })).isError,
+    true,
+  );
+  assert.equal(
+    (await tool("jp_semiconductor_shipments", { through: "2026-13" })).isError,
+    true,
+  );
+  assert.equal(
+    (await tool("hk_electricity_consumption", { metric: "gas" })).isError,
+    true,
+  );
+  assert.equal(
+    (await tool("hk_merchandise_trade", { through: "2000-01" }))
+      .structuredContent.status,
+    "unavailable",
+  );
+  assert.equal(calls, 1);
+});
+test("reject bad totals, months, stale snapshots and upstream failures independently", async (t) => {
+  const broken = structuredClone(release);
+  const dates = Object.keys(broken.port.rows);
+  delete broken.port.rows[dates[2]];
+  Object.values(broken.power.rows)[0].total += 777;
+  broken.chips.retained = true;
+  t.mock.method(globalThis, "fetch", async () => Response.json(broken));
+  const items = await dashboard(memory());
+  assert.deepEqual(
+    items.map((i) => i.reports[0].delivery),
+    ["scheduled", "bundled", "bundled", "retained"],
+  );
+  const db = memory();
+  const complete = structuredClone(release);
+  Object.values(complete.trade.rows).at(-1).total += 1;
+  t.mock.restoreAll();
+  t.mock.method(globalThis, "fetch", async () => Response.json(complete));
+  const newer = await dashboard(db);
+  await db
+    .prepare("UPDATE cache SET payload=json_set(payload,'$.retry',0)")
+    .run();
+  t.mock.restoreAll();
+  t.mock.method(globalThis, "fetch", async () => {
+    throw Error("offline");
+  });
+  const frozen = await dashboard(db);
+  assert.equal(frozen[0].reports[0].delivery, "cached");
+  assert.deepEqual(frozen[0].reports[0].months, newer[0].reports[0].months);
+  assert.ok(frozen[0].warnings.length);
 });

@@ -8,7 +8,9 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 18 个只读工具。
+[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 22 个只读工具。
+
+[产业数据](https://tickerlight-mcp.jimmywang000.chatgpt.site/industry)提供香港进出口、集装箱吞吐量、电力消耗和日本半导体出货量。每天检查官方月表，支持对齐月份、下载 JSON 和[通过 MCP 复算](docs/industry.md)。
 
 [香港私家车首次登记](https://tickerlight-mcp.jimmywang000.chatgpt.site/auto)可切换品牌及燃料类型，查看登记量、同比与份额，或用 `hk_car_registrations` 获取同一份月度快照。
 

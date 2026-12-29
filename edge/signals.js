@@ -1,5 +1,6 @@
 // Keep extraction separate from arithmetic: replay never reaches the providers.
 const signalNames = new Set([
+  ...Object.keys(industryDefs),
   "factor_profile",
   "factor_screen",
   "attention_trend",
@@ -355,6 +356,7 @@ function marginData({ code, rows, source, source_urls }) {
   };
 }
 function computeSignal(e) {
+  if (Object.hasOwn(industryDefs, e.name)) return monthlyReport(e);
   if (e.name === "hk_car_registrations") return carReport(e);
   if (e.name.startsWith("factor_")) return factorData(e);
   if (e.name === "margin_activity") return marginData(e);
@@ -370,7 +372,25 @@ async function signalResult(name, a, db, owner) {
   const codes = matches.map((m) => m[0]),
     c = codes[0];
   let e;
-  if (name.startsWith("factor_")) {
+  if (Object.hasOwn(industryDefs, name)) {
+    const d = industryDefs[name],
+      edition = await monthlyEdition(db),
+      set = edition.data[d.key],
+      dates = Object.keys(set.rows);
+    if (a.through && !dates.includes(a.through))
+      return result(
+        null,
+        "Available months " + dates[0] + " to " + dates.at(-1),
+      );
+    e = {
+      name,
+      metric: a.metric,
+      through: a.through || dates.at(-1),
+      months: a.months,
+      delivery: edition.delivery[d.key],
+      set,
+    };
+  } else if (name.startsWith("factor_")) {
     if (
       new Set(codes).size !== codes.length ||
       codes.some((x) => security(x).timezone !== security(c).timezone)
@@ -415,7 +435,11 @@ async function signalResult(name, a, db, owner) {
   }
   if (!e) return result(null, "No observations from provider");
   const data = computeSignal(e);
-  if (name === "hk_car_registrations") {
+  if (Object.hasOwn(industryDefs, name)) {
+    warnings.push(...monthlyWarnings(data));
+    if (data.months.length < a.months)
+      warnings.push("Requested window starts before first observation.");
+  } else if (name === "hk_car_registrations") {
     if (data.months.some((x) => x.registrations === null))
       warnings.push("Make absent in one or more months. No zero imputation.");
     if (ts - Date.parse(data.through + "-01") / 1000 > 120 * 86400)

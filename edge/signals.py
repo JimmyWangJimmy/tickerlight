@@ -164,3 +164,83 @@ EXTRA["hk_car_registrations"] = (
     Registrations,
     "Official Hong Kong private car first registrations over 13 months by make (BYD, TESLA, ALL) and fuel, with shares and monthly and yearly changes. Fixed public snapshot. Not deliveries. Cite data.source and through.",
 )
+
+
+class MonthlyQuery(Empty):
+    months: int = Field(
+        default=13,
+        ge=1,
+        le=24,
+        description="Calendar months ending at or before through.",
+    )
+    through: str | None = Field(
+        default=None,
+        pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$",
+        description="Optional last month YYYY-MM. Omit for latest.",
+    )
+
+
+class TradeQuery(MonthlyQuery):
+    metric: Literal["exports", "imports", "total", "balance"] = "exports"
+
+
+class PortQuery(MonthlyQuery):
+    metric: Literal["total", "kwai_tsing", "other"] = "total"
+
+
+class PowerQuery(MonthlyQuery):
+    metric: Literal["total", "industrial", "commercial", "domestic", "street"] = "total"
+
+
+class ChipQuery(MonthlyQuery):
+    metric: Literal["mos", "mcu", "memory", "linear"] = "mos"
+
+
+class Observation(BaseModel):
+    month: str
+    value: float
+    previous_year: float | None
+    mom_pct: float | None
+    yoy_pct: float | None
+    yoy_change: float | None
+    components: dict[str, float]
+
+
+class MonthlyReport(Signal):
+    region: str
+    unit: str
+    metric: str
+    checked: str
+    latest_available: str
+    months: list[Observation]
+    delivery: str
+
+
+for name, query, doc in (
+    (
+        "hk_merchandise_trade",
+        TradeQuery,
+        "Hong Kong customs declarations. Exports FOB, imports CIF, total trade and balance in HKD million. Balance uses level change, not growth.",
+    ),
+    (
+        "hk_container_throughput",
+        PortQuery,
+        "Hong Kong container port throughput in thousand TEU, including Kwai Tsing terminals or other facilities. Not freight tonnage.",
+    ),
+    (
+        "hk_electricity_consumption",
+        PowerQuery,
+        "Hong Kong local electricity consumption in GWh, by user sector. Excludes gas and exported power.",
+    ),
+    (
+        "jp_semiconductor_shipments",
+        ChipQuery,
+        "Japanese METI report 2360. Semiconductor shipments in thousand units, sales quantity plus other shipments. MCU and memory overlap MOS. No global estimate.",
+    ),
+):
+    EXTRA[name] = (
+        query,
+        MonthlyReport,
+        doc
+        + " Monthly observations with YoY, MoM and source links. Check latest_available and checked. Use through for calendar alignment, not historical vintages.",
+    )

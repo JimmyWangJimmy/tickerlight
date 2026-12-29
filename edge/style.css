@@ -878,3 +878,172 @@ input {
     max-width: 100%;
   }
 }
+#industry {
+  padding: 36px 0 80px;
+}
+#industry h1 {
+  font-size: clamp(30px, 4vw, 44px);
+  margin: 10px 0;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+#industry h2 {
+  font-size: clamp(22px, 2.5vw, 28px);
+  margin: 0;
+}
+.irow,
+#icards span,
+#icards button > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#industry p,
+#ikey,
+#about,
+#verified,
+#irefs,
+#iwarn {
+  color: var(--mut);
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 8px 0;
+}
+#industry .itabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--mut);
+}
+.itabs button {
+  border-radius: 6px;
+  padding: 6px 13px;
+}
+.itabs button[aria-pressed="true"] {
+  color: var(--ice);
+  background: #19332f;
+}
+#icards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 22px 0 32px;
+}
+#icards button {
+  min-width: 0;
+  white-space: normal;
+  background: #0d1319;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+}
+#icards button[aria-pressed="true"] {
+  background: #102020;
+  border-color: var(--ice);
+}
+#icards button:hover {
+  border-color: var(--mut);
+}
+#icards span {
+  font-weight: 600;
+  margin-bottom: 7px;
+  gap: 3px;
+}
+#icards small,
+#about small {
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 400;
+  display: block;
+}
+#icards strong {
+  font: 500 clamp(21px, 2.3vw, 31px) / 1.65 var(--mono);
+  letter-spacing: -0.05em;
+}
+#icards button > div {
+  font: 13px var(--mono);
+  color: var(--mut);
+  min-height: 30px;
+  gap: 2px;
+}
+#icards svg {
+  width: 72px;
+  height: 30px;
+}
+#segments {
+  margin: 14px 0;
+}
+#industry #point {
+  font: 14px/1.8 var(--mono);
+  color: var(--ice);
+}
+#igraph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+  overflow: visible;
+}
+#igraph text {
+  font: 11px var(--mono);
+  fill: var(--mut);
+}
+#igraph g {
+  cursor: crosshair;
+}
+#irefs a,
+#industry .irow button:not(.itabs button),
+#snippet {
+  color: var(--ice);
+  font-size: 14px;
+}
+#irefs a {
+  margin-right: 20px;
+}
+#snippet {
+  overflow-wrap: anywhere;
+}
+#industry #iwarn {
+  color: #e7bf74;
+}
+#industry details {
+  margin-top: 18px;
+}
+@media (max-width: 950px) {
+  #icards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 550px) {
+  #icards {
+    gap: 7px;
+  }
+  #icards button {
+    padding: 10px;
+  }
+  #icards strong {
+    font-size: 20px;
+  }
+  #icards svg {
+    width: 46px;
+  }
+  #icards button > div {
+    font-size: 11px;
+  }
+  #industry .itabs button {
+    padding: 5px 8px;
+  }
+  #industry .irow {
+    gap: 4px;
+  }
+  #industry #point {
+    font-size: 12px;
+  }
+  #industry h1 {
+    font-size: 26px;
+  }
+}

@@ -2,9 +2,9 @@
 
 [打开数据研究](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · [MCP 接入](remote.md) · [契约](../edge/signals.py) · [计算与来源](../edge/signals.js)
 
-登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 18 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
+登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 22 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
 
-## 六个可复算的工具
+## 十个可复算的工具
 
 | 工具 | 参数示例 | 回答的问题 |
 | --- | --- | --- |
@@ -14,6 +14,12 @@
 | `developer_activity` | `{"package":"typescript"}` | npm 下载量的变化持续了几天？ |
 | `margin_activity` | `{"code":"SH.600519"}` | 最近五个披露日的融资净买入和余额变化是否一致？ |
 | `hk_car_registrations` | `{"make":"BYD","fuel":"electric"}` | 香港电动私家车首次登记量和品牌份额同比变化多少？ |
+| `hk_merchandise_trade` | `{"metric":"exports"}` | 香港出口额是否改善？ |
+| `hk_container_throughput` | `{"metric":"total"}` | 香港港口集装箱吞吐量如何变化？ |
+| `hk_electricity_consumption` | `{"metric":"industrial"}` | 工业用电同比与商业用电有何不同？ |
+| `jp_semiconductor_shipments` | `{"metric":"memory"}` | 日本存储器出货由哪些分项构成？ |
+
+[产业月表的更新规则和指标定义](industry.md)
 
 各工具返回 `asof`（请求时刻，UTC 秒）、`data.through`（最近观测日期）、来源、原始请求链接、方法、质量提示和短期 `snapshot_id`。检查 `status`、`warnings` 及日期后再合并证据。复算时使用同一身份调用 `verify_research` 并传入该次的 `snapshot_id`。服务用冻结的输入重新计算并核对摘要，不访问外部数据。快照通常可读 10 分钟，可能因容量限制提前失效。复算一致只表明运算可重复，无法证明上游记录正确。新工具的快照只支持复算。原有 `follow_up` 使用研究简报快照。
 
