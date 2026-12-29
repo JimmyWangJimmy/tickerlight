@@ -2,7 +2,7 @@
 
 [Connect to the hosted server](../docs/remote.md) · [Client config](../examples/mcp-remote.json)
 
-The edge runtime is a standalone JavaScript implementation of the JSON response path of MCP Streamable HTTP. It runs independently of the desktop, OpenD, and the Python reference server. It exposes a bearer-authenticated catalog on POST /api/mcp and the authenticated Site integration on POST /mcp. No arbitrary upstream URLs, brokerage credentials or trading operations. No market data ships with the code.
+The edge runtime is a standalone JavaScript implementation of the JSON response path of MCP Streamable HTTP. It runs independently of the desktop, OpenD, and the Python reference server. It exposes a bearer-authenticated catalog on POST /api/mcp and the authenticated Site integration on POST /mcp. No arbitrary upstream URLs, brokerage credentials or trading operations. A fixed [Hong Kong first-registration table](../docs/signals.md) ships with the service. Data from the Hong Kong SAR Government and Transport Department via DATA.GOV.HK remain their intellectual property under the [data terms](https://data.gov.hk/en/terms-and-conditions). No subscription records are included.
 
 From the repository root, with Node 22.22 or newer:
 

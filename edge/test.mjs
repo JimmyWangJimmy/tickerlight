@@ -64,7 +64,7 @@ const init = async () =>
 test("wire contracts and bad input", async () => {
   assert.equal((await call("server/discover")).status, 200);
   const list = (await (await call("tools/list")).json()).result.tools;
-  assert.equal(list.length, 17);
+  assert.equal(list.length, 18);
   assert.ok(list.every((t) => t.annotations.readOnlyHint && t.outputSchema));
   assert.equal(
     (await call("tools/list", {}, {}, { origin: "https://untrusted.invalid" }))
@@ -586,4 +586,61 @@ test("drawdown uses the latest peak and first observed recovery in the selection
   assert.equal(all.drawdown_episode.recovered_on, "2024-01-11");
   assert.equal(all.drawdown_episode.calendar_days_from_peak, 9);
   assert.throws(() => parseCSV("Stkcd,Date,Clpr\n600519,2024-02/01,5", defs));
+});
+test("Hong Kong first registrations use a matching denominator, fixed months and replay", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    assert.fail("Use the official frozen edition"),
+  );
+  const src = JSON.parse(
+    readFileSync(new URL("./hk-cars.json", import.meta.url)),
+  );
+  const rows = Object.values(src.series);
+  assert.equal(rows.length, 25);
+  for (const item of rows)
+    for (const idx of [0, 1])
+      assert.equal(
+        Object.entries(item).reduce(
+          (n, [k, v]) => n + (k === "ALL" ? 0 : v[idx]),
+          0,
+        ),
+        item.ALL[idx],
+      );
+  const name = "hk_car_registrations";
+  for (const [idx, fuel] of [
+    [1, "electric"],
+    [0, "all"],
+  ]) {
+    const x = (await tool(name, { make: "byd", fuel })).structuredContent;
+    const last = x.data.months.at(-1);
+    assert.equal(x.data.months.length, 13);
+    assert.equal(last.registrations, rows.at(-1).BYD[idx]);
+    assert.equal(last.market, rows.at(-1).ALL[idx]);
+    assert.equal(last.previous_year, rows.at(-13).BYD[idx]);
+    assert.ok(
+      Math.abs(last.share_pct - (100 * last.registrations) / last.market) <
+        0.0001,
+    );
+    assert.equal(
+      (await tool("verify_research", { snapshot_id: x.snapshot_id }))
+        .structuredContent.data.matched,
+      true,
+    );
+  }
+  assert.equal(
+    (await tool(name, { make: "unknown" })).structuredContent.status,
+    "unavailable",
+  );
+  assert.equal((await tool(name, { make: "BYD", fuel: "gas" })).isError, true);
+  assert.equal(
+    (await tool(name, { make: "ALL" })).structuredContent.data.months.at(-1)
+      .share_pct,
+    100,
+  );
+  const page = await api.fetch(new Request("https://example.org/auto"), { DB });
+  assert.equal(page.status, 200);
+  const module = await api.fetch(
+    new Request("https://example.org/hk-cars.mjs"),
+    { DB },
+  );
+  assert.match(await module.text(), /DATA.GOV.HK/);
 });

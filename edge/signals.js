@@ -5,6 +5,7 @@ const signalNames = new Set([
   "attention_trend",
   "developer_activity",
   "margin_activity",
+  "hk_car_registrations",
 ]);
 const articleNames = {
   usNVDA: "Nvidia",
@@ -354,6 +355,7 @@ function marginData({ code, rows, source, source_urls }) {
   };
 }
 function computeSignal(e) {
+  if (e.name === "hk_car_registrations") return carReport(e);
   if (e.name.startsWith("factor_")) return factorData(e);
   if (e.name === "margin_activity") return marginData(e);
   return trendData(e);
@@ -392,6 +394,13 @@ async function signalResult(name, a, db, owner) {
       warnings.push(
         "Long calendar gap. Returns use observed dates, not interpolated sessions.",
       );
+  } else if (name === "hk_car_registrations") {
+    e = carInput(carTable, a.make.trim().toUpperCase(), a.fuel);
+    if (!e)
+      return result(
+        null,
+        "Unknown make. Use the official make label, for example BYD, TESLA or ALL.",
+      );
   } else if (name === "margin_activity") {
     if (!/^(sh6|sz[03])/.test(c))
       return result(null, "Mainland exchange equities only");
@@ -406,7 +415,14 @@ async function signalResult(name, a, db, owner) {
   }
   if (!e) return result(null, "No observations from provider");
   const data = computeSignal(e);
-  if (ts - Date.parse(data.through) / 1000 > 7 * 86400)
+  if (name === "hk_car_registrations") {
+    if (data.months.some((x) => x.registrations === null))
+      warnings.push("Make absent in one or more months. No zero imputation.");
+    if (ts - Date.parse(data.through + "-01") / 1000 > 120 * 86400)
+      warnings.push(
+        "Monthly edition is over 120 days old. Check source for updates.",
+      );
+  } else if (ts - Date.parse(data.through) / 1000 > 7 * 86400)
     warnings.push("Last observation is over seven days old.");
   if (data.missing_dates?.length)
     warnings.push(

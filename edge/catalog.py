@@ -23,6 +23,7 @@ catalog = [
                 "verify_research",
                 "follow_up",
                 "research_schema",
+                "hk_car_registrations",
             },
         },
     }

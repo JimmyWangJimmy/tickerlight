@@ -130,3 +130,37 @@ EXTRA["research_schema"] = (
     SchemaGuide,
     "Look up common CSMAR or RESSET daily equity export column names. Metadata only. No campus connection, private file access or subscription records. Never substitute a close ratio for a vendor return.",
 )
+
+
+class CarQuery(Empty):
+    make: str = Field(
+        min_length=1,
+        max_length=64,
+        description="Official make, e.g. BYD, TESLA, or ALL for the market.",
+    )
+    fuel: Literal["electric", "all"] = "electric"
+
+
+class CarMonth(BaseModel):
+    month: str
+    registrations: int | None
+    market: int
+    previous_year: int | None
+    share_pct: float | None
+    yoy_pct: float | None
+    mom_pct: float | None
+    share_yoy_pp: float | None
+
+
+class Registrations(Signal):
+    make: str
+    fuel: str
+    months: list[CarMonth]
+    source_sha256: str
+
+
+EXTRA["hk_car_registrations"] = (
+    CarQuery,
+    Registrations,
+    "Official Hong Kong private car first registrations over 13 months by make (BYD, TESLA, ALL) and fuel, with shares and monthly and yearly changes. Fixed public snapshot. Not deliveries. Cite data.source and through.",
+)

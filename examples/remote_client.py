@@ -25,7 +25,7 @@ async def probe(url, mode):
         ) as client,
     ):
         tools = (await client.list_tools()).tools
-        if len(tools) != (17 if url.endswith("/api/mcp") else 11) or not all(
+        if len(tools) != (18 if url.endswith("/api/mcp") else 11) or not all(
             t.annotations.read_only_hint for t in tools
         ):
             raise RuntimeError("Unexpected tool catalog")
@@ -56,6 +56,7 @@ async def probe(url, mode):
                 "factor_screen": {"codes": ["HK.00700", "HK.09988", "HK.01810"]},
                 "attention_trend": {"code": "HK.00700"},
                 "developer_activity": {"package": "typescript"},
+                "hk_car_registrations": {"make": "BYD"},
                 "margin_activity": {"code": "SH.600519"},
             }
             if not set(extras).issubset(t.name for t in tools):

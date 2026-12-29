@@ -1,7 +1,7 @@
 const latest = "2026-07-28",
   legacy = "2025-11-25";
 const versions = [latest, legacy];
-const info = { name: "tickerlight", version: "1.3.0" };
+const info = { name: "tickerlight", version: "1.4.0" };
 const meta = {
   capabilities: { tools: {} },
   instructions:

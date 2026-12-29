@@ -4788,5 +4788,269 @@
       "destructiveHint": false,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "hk_car_registrations",
+    "description": "Official Hong Kong private car first registrations over 13 months by make (BYD, TESLA, ALL) and fuel, with shares and monthly and yearly changes. Fixed public snapshot. Not deliveries. Cite data.source and through.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "make": {
+          "description": "Official make, e.g. BYD, TESLA, or ALL for the market.",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Make",
+          "type": "string"
+        },
+        "fuel": {
+          "default": "electric",
+          "enum": [
+            "electric",
+            "all"
+          ],
+          "title": "Fuel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "make"
+      ],
+      "title": "CarQuery",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "CarMonth": {
+          "properties": {
+            "month": {
+              "title": "Month",
+              "type": "string"
+            },
+            "registrations": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Registrations"
+            },
+            "market": {
+              "title": "Market",
+              "type": "integer"
+            },
+            "previous_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous Year"
+            },
+            "share_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Share Pct"
+            },
+            "yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Yoy Pct"
+            },
+            "mom_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mom Pct"
+            },
+            "share_yoy_pp": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Share Yoy Pp"
+            }
+          },
+          "required": [
+            "month",
+            "registrations",
+            "market",
+            "previous_year",
+            "share_pct",
+            "yoy_pct",
+            "mom_pct",
+            "share_yoy_pp"
+          ],
+          "title": "CarMonth",
+          "type": "object"
+        },
+        "Registrations": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "make": {
+              "title": "Make",
+              "type": "string"
+            },
+            "fuel": {
+              "title": "Fuel",
+              "type": "string"
+            },
+            "months": {
+              "items": {
+                "$ref": "#/$defs/CarMonth"
+              },
+              "title": "Months",
+              "type": "array"
+            },
+            "source_sha256": {
+              "title": "Source Sha256",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "make",
+            "fuel",
+            "months",
+            "source_sha256"
+          ],
+          "title": "Registrations",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Registrations"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Registrations]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
   }
 ]

@@ -2,9 +2,9 @@
 
 [打开数据研究](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · [MCP 接入](remote.md) · [契约](../edge/signals.py) · [计算与来源](../edge/signals.js)
 
-登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 17 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
+登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 18 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
 
-## 五个可复算的工具
+## 六个可复算的工具
 
 | 工具 | 参数示例 | 回答的问题 |
 | --- | --- | --- |
@@ -13,8 +13,17 @@
 | `attention_trend` | `{"code":"HK.00700"}` | 腾讯英文词条最近七天的浏览量相对前一周有何变化？ |
 | `developer_activity` | `{"package":"typescript"}` | npm 下载量的变化持续了几天？ |
 | `margin_activity` | `{"code":"SH.600519"}` | 最近五个披露日的融资净买入和余额变化是否一致？ |
+| `hk_car_registrations` | `{"make":"BYD","fuel":"electric"}` | 香港电动私家车首次登记量和品牌份额同比变化多少？ |
 
 各工具返回 `asof`（请求时刻，UTC 秒）、`data.through`（最近观测日期）、来源、原始请求链接、方法、质量提示和短期 `snapshot_id`。检查 `status`、`warnings` 及日期后再合并证据。复算时使用同一身份调用 `verify_research` 并传入该次的 `snapshot_id`。服务用冻结的输入重新计算并核对摘要，不访问外部数据。快照通常可读 10 分钟，可能因容量限制提前失效。复算一致只表明运算可重复，无法证明上游记录正确。新工具的快照只支持复算。原有 `follow_up` 使用研究简报快照。
+
+## 香港私家车首次登记
+
+[可视化与 JSON 下载](https://tickerlight-mcp.jimmywang000.chatgpt.site/auto)与 MCP 使用同一版本的[运输署月报表 4.1(e)](https://data.gov.hk/en-data/dataset/hk-td-tis_17-monthly-traffic-and-transport-digest-csv/resource/472658ca-1640-4fc2-be5c-eae62f9bf547)。资料由香港特别行政区政府运输署经 DATA.GOV.HK 提供。原始数据及其副本的知识产权归政府及有关机构所有，适用[开放数据使用条款](https://data.gov.hk/sc/terms-and-conditions)。项目 MIT 许可仅涵盖代码。TickerLight 负责汇总。数据与清华图书馆、CSMAR 和 RESSET 无关。
+
+- 按 `YR_MTH` 和 `MAKE` 汇总 `FIRST_REG`，覆盖所有登记状态及车身类型。`fuel` 默认为 `electric`，仅计 `FUEL_TYPE_CODE=ELECTRIC`。选 `all` 可看所有燃料。`make` 接受运输署英文品牌或 `ALL`，不合并母公司名下其他品牌。
+- 以 25 个月计算最近 13 个月的同比、环比及同类市场份额。份额同比单位为百分点。缺少品牌记录与登记量为零分开处理，基数为零不算增速。首次登记可晚于交付，不能据此反推销量或订单。
+- 固定快照。用 `through` 核对统计月份，`asof` 为查询时间。不可作为历史时点已知数据。使用 `source_sha256` 标记该版源文件。更新时运行 [Prepare Hong Kong transport data](../.github/workflows/hk-cars.yml)，人工核对产物后更新 `edge/hk-cars.json`，再构建与测试。也可以下载官方英文 CSV 后运行 `python3 edge/hk_cars.py table.csv`。未设置自动发布。
 
 ## 收益与风险
 

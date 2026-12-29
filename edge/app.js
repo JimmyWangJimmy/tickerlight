@@ -197,6 +197,7 @@ for (const [title, items] of [
       ["factor_screen", "对齐交易日期后对 2–6 个标的排名"],
       ["attention_trend", "公司英文维基词条浏览量"],
       ["developer_activity", "npm 软件包每日下载量"],
+      ["hk_car_registrations", "香港私家车首次登记、品牌份额和同比"],
       ["margin_activity", "A 股融资余额、净买入与融券卖出量"],
     ],
   ],

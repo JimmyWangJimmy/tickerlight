@@ -5,19 +5,27 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const read = (file) => readFileSync(join(dir, file), "utf8");
 writeFileSync(
   process.argv[2] || join(dir, "dist.mjs"),
-  "const assets=" +
+  "const carTable=" +
+    JSON.stringify(JSON.parse(read("hk-cars.json"))) +
+    ";\n" +
+    read("cars.js") +
+    "\nconst assets=" +
     JSON.stringify(
       Object.fromEntries(
         [
           "index.html",
           "app.js",
           "style.css",
+          "auto.html",
+          "auto.mjs",
           "private.html",
           "private.mjs",
           "local-data.mjs",
         ].map((f) => [f, read(f)]),
       ),
     ) +
+    ";\nassets['hk-cars.mjs']='export const carTable='+JSON.stringify(carTable)+';\\n'+" +
+    JSON.stringify(read("cars.js") + "\nexport {carInput,carReport};") +
     ";\nconst definitions=" +
     JSON.stringify(JSON.parse(read("crosswalk.json"))) +
     ";\nassets['mapping.mjs']='export default '+JSON.stringify(definitions)+';';\nconst tools=" +

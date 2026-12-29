@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>香港汽车登记追踪 · TickerLight</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/auto.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="/"
+          ><svg viewBox="0 0 32 32">
+            <path stroke-width="3" d="M0 20H7L11 7L16 26L21 4L24 16H32" /></svg
+          >TickerLight</a
+        ><a href="/#lab">返回数据研究</a>
+      </div>
+    </header>
+    <main class="wrap" id="auto">
+      <section class="section">
+        <div class="micro" id="edition">HONG KONG　/　TRANSPORT</div>
+        <h2>香港私家车首次登记</h2>
+        <div class="formrow">
+          <select aria-label="品牌" id="make"></select>
+          <select aria-label="燃料类型" id="fuel">
+            <option value="electric">电动</option>
+            <option value="all">全部燃料</option>
+          </select>
+          <button id="download">下载本次结果 ↓</button>
+        </div>
+        <div id="totals" aria-live="polite"></div>
+        <div class="cargrid">
+          <div>
+            <div class="legend">
+              <span>每月首次登记量 · 辆</span><span>去年同期</span>
+            </div>
+            <div id="bars"></div>
+            <div class="dates">
+              <span id="first"></span><span id="last"></span>
+            </div>
+            <p id="readout" aria-live="polite"></p>
+          </div>
+          <div>
+            <div class="legend">本月登记份额 · 前五品牌</div>
+            <div id="leaders"></div>
+          </div>
+        </div>
+        <p>
+          按运输署品牌独立统计，包含所有首次登记状态和车身类型。登记时间可晚于交付，不能据此推算当月订单或集团销量。缺少记录或比较基数为零时，相应指标显示为「—」。
+        </p>
+        <details>
+          <summary>月度明细</summary>
+          <div class="tableview">
+            <table>
+              <thead>
+                <tr>
+                  <th>月份</th>
+                  <th>登记量</th>
+                  <th>去年同期</th>
+                  <th>同比</th>
+                  <th>环比</th>
+                  <th>市场总量</th>
+                  <th>份额</th>
+                  <th>份额同比</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+        <h3>让 Agent 查询</h3>
+        <pre id="instruction"></pre>
+        <p>
+          来源为香港特别行政区政府运输署经 DATA.GOV.HK 发布的<a
+            id="source"
+            target="_blank"
+            rel="noreferrer"
+            >《交通运输资料月报》表 4.1(e)</a
+          >。原始数据及其副本的知识产权归政府及有关机构所有。TickerLight
+          汇总计算，使用<a id="terms" target="_blank" rel="noreferrer"
+            >开放数据条款</a
+          >。此页为固定版本，查看新一期请核对源表。
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
