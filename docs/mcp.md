@@ -2,6 +2,8 @@
 
 [中文说明](#如何接入) · [Client JSON](../examples/mcp.json) · [Python client](../examples/mcp_client.py) · [Schemas](../tickerlight/mcp_contract.py) · [Research math](research.md)
 
+[Streamable HTTP transport and deployment](remote.md) · This guide covers stdio.
+
 A local, read-only [MCP](https://github.com/modelcontextprotocol/python-sdk) server. Your agent launches one process over stdio. No dashboard, hardware, model, database, API key or existing TickerLight installation required. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. The first run needs package and Git access. Run this command to exercise an actual MCP client and server, then exit.
 
 ```sh

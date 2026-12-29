@@ -1,0 +1,73 @@
+"""Real network check. No credentials, private inputs or saved observations."""
+
+import asyncio
+import sys
+from urllib.parse import urlsplit
+
+from mcp import Client
+
+
+async def probe(url, mode):
+    async with Client(url, mode=mode, read_timeout_seconds=60) as client:
+        tools = (await client.list_tools()).tools
+        if len(tools) != 11 or not all(t.annotations.read_only_hint for t in tools):
+            raise RuntimeError("Unexpected tool catalog")
+        print(client.protocol_version, len(tools), "read-only tools", flush=True)
+
+        async def call(name, **kwargs):
+            r = await client.call_tool(name, kwargs)
+            if r.is_error or not r.structured_content:
+                raise RuntimeError("Protocol call failed: " + name)
+            data = r.structured_content
+            if data["mode"] != "public":
+                raise RuntimeError("Unexpected provider mode")
+            print(name, kwargs.get("code", ""), data["status"], flush=True)
+            return data
+
+        await call("coverage")
+        for code in ("QQQ", "HK.00700", "SH.600519", "SZ.300750"):
+            quote = await call("market_snapshot", code=code)
+            if quote["data"]:
+                print(quote["data"]["source"], quote["data"]["state"], flush=True)
+        r = await call(
+            "research_brief", code="QQQ", benchmark="SPY", include_news=False
+        )
+        if (
+            not r["data"]
+            or not r["data"]["quote"]["eligible"]
+            or not r["data"]["comparison"]
+        ):
+            raise RuntimeError(
+                "Transport works but no aligned live-source evidence for QQQ/SPY"
+            )
+        for tool in ("follow_up", "verify_research"):
+            check = await call(tool, snapshot_id=r["snapshot_id"])
+            if check["snapshot_id"] != r["snapshot_id"] or check["asof"] != r["asof"]:
+                raise RuntimeError("Snapshot mismatch")
+        if not check["data"]["matched"]:
+            raise RuntimeError("Failed to reproduce")
+        print("Verified same-window study and replay", flush=True)
+
+
+async def main():
+    url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8877/mcp"
+    parsed = urlsplit(url)
+    if (
+        parsed.path != "/mcp"
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or not (
+            parsed.scheme == "https"
+            or parsed.scheme == "http"
+            and parsed.hostname == "127.0.0.1"
+        )
+    ):
+        raise ValueError("Use a trusted HTTPS /mcp endpoint or local loopback")
+    for mode in ("auto", "legacy"):
+        await probe(url, mode)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -2,6 +2,8 @@
 
 ## Research from any local MCP client
 
+[Remote MCP over Streamable HTTP](docs/remote.md) supports 2026-07-28 and 2025-11-25 with the same 11 tools. A free-tier deployment blueprint is included. No public endpoint has been verified yet.
+
 **[TickerLight MCP](docs/mcp.md)** exposes 11 read-only tools over stdio. Copy the [client config](examples/mcp.json). No dashboard, device, account or model required. Public data by default, optional local OpenD. With Git and uv installed, exercise a real client round trip.
 
 ```sh

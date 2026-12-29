@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: tickerlight-mcp
+    runtime: python
+    plan: free
+    numInstances: 1
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: python -m pip install --no-input -r requirements-remote.lock
+    startCommand: python -m tickerlight.remote
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"

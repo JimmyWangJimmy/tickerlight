@@ -2,6 +2,8 @@
 
 ## 让 Agent 直接查行情和做研究
 
+[远程 MCP · Streamable HTTP](docs/remote.md) 已支持 2026-07-28 和 2025-11-25 两种协议。维护者可用免费单实例模板部署。当前没有已验证的公共端点。
+
 **[TickerLight MCP](docs/mcp.md)** 提供 11 个只读工具。复制[客户端配置](examples/mcp.json)即可接入。无需运行网页、接掌机或配置模型。默认用公开行情，可选本机 OpenD。安装 uv 和 Git 后，用一条命令验证研究、反证和复算。
 
 ```sh
