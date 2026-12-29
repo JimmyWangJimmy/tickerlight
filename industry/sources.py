@@ -47,59 +47,222 @@ def monthly(raw):
     return [r for r in table["dataSet"] if r["freq"] == "M"]
 
 
-def audit(key):
-    data = download(URLS[key])
-    if key in ("power", "trade"):
-        rows = monthly(data)
-        info = {}
-        for r in sorted(rows, key=lambda r: r["period"]):
-            info[str((r["sv"], r["svDesc"], r.get("USER_TYPEDesc")))] = r
-    elif key == "port":
-        rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
-        info = [rows[0], *rows[-3:]]
+import calendar
+import concurrent.futures
+import math
+import re
+from datetime import UTC, datetime
+
+JP_FILE = "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId="
+POWER = {
+    "Total": "total",
+    "Industrial": "industrial",
+    "Commercial": "commercial",
+    "Domestic": "domestic",
+    "Street lighting": "street",
+}
+TRADE = {"VAL_IM": "imports", "VAL_TX": "exports", "BAL": "balance", "VAL_TT": "total"}
+CHIPS = {
+    "1011": ("mos", "モス型計"),
+    "0124": ("mcu", "モス型マイクロコンピュータ"),
+    "0129": ("memory", "メモリ"),
+    "0119": ("linear", "標準線形回路"),
+}
+
+
+def put(rows, month, field, val):
+    if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+        raise ValueError("Invalid month")
+    if (
+        type(val) not in (float, int)
+        or not math.isfinite(val)
+        or (val < 0 and field != "balance")
+    ):
+        raise ValueError(f"Invalid value {month} {field}")
+    row = rows.setdefault(month, {})
+    if field in row:
+        raise ValueError("Duplicate field")
+    row[field] = val
+
+
+def hk(raw, key):
+    rows = {}
+    if key == "port":
+        data = csv.reader(io.StringIO(raw.decode("utf-8-sig")))
+        header = next(data)
+        if (
+            [x.strip() for x in header[:2]] != ["Year", "month"]
+            or not header[2].startswith("Kwai Tsing")
+            or not header[4].startswith("Total ( '000 TEUs)")
+        ):
+            raise ValueError("Port header changed")
+        for row in data:
+            if not row or row[1] == "All":
+                continue
+            y, m = row[:2]
+            month = f"{y}-{list(calendar.month_abbr).index(m):02}"
+            for keyname, val in zip(
+                ["kwai_tsing", "other", "total"], row[2:5], strict=True
+            ):
+                put(rows, month, keyname, int(val))
+            if abs(int(row[2]) + int(row[3]) - int(row[4])) > 2:
+                raise ValueError("Invalid port total")
     else:
-        import re
+        for r in monthly(raw):
+            m = str(r["period"])
+            if m < "202201":
+                continue
+            date = m[:4] + "-" + m[4:]
+            if key == "trade" and r["svDesc"] == "HK$ million" and r["sv"] in TRADE:
+                put(rows, date, TRADE[r["sv"]], r["figure"])
+            elif (
+                key == "power"
+                and r["sv"] == "ELEC_LOCAL"
+                and r["svDesc"] == "Terajoule"
+            ):
+                put(rows, date, POWER[r["USER_TYPEDesc"]], round(r["figure"] / 3.6, 5))
+    return dict(sorted(rows.items())[-36:])
 
-        text = data.decode()
-        links = list(re.finditer(r"statInfId=(\d+)", text))
-        info = [text[link.start() - 90 : link.end() + 540] for link in links[:3]]
-        Path("report/links.json").write_text(
-            json.dumps(info, ensure_ascii=False), encoding="utf-8"
-        )
-        from openpyxl import load_workbook
 
-        raw = download(
-            "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040550056"
-        )
-        book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
-        info = [book.sheetnames]
-        for sheet in book:
-            rows = []
-            for n, row in enumerate(sheet.values):
-                if n < 11:
-                    rows.append(
-                        [str(v)[:60] if v is not None else "" for v in row[:28]]
+def chip_book(raw):
+    from openpyxl import load_workbook
+
+    book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    rows = {}
+    try:
+        data = iter(book["実数表"].values)
+        next(data)
+        dates = [str(d) for d in next(data)[8:20]]
+        if len(dates) != 12 or any(
+            d != dates[0][:4] + f"{i:02}" for i, d in enumerate(dates, 1)
+        ):
+            raise ValueError("Unexpected time axis")
+        for row in data:
+            if str(row[0]) != "2360" or row[1] not in CHIPS or row[2] not in ("E", "G"):
+                continue
+            field, label = CHIPS[row[1]]
+            if (
+                label not in row[5]
+                or row[7] != "千個"
+                or row[6] != {"E": "販売数量", "G": "出荷その他数量"}[row[2]]
+            ):
+                raise ValueError(f"Changed item {field}")
+            for date, n in zip(dates, row[8:20], strict=True):
+                if n is not None:
+                    put(
+                        rows,
+                        date[:4] + "-" + date[4:],
+                        field + ("_sales" if row[2] == "E" else "_other"),
+                        n,
                     )
-                if any("集積回路" in str(v) or "半導体素子" in str(v) for v in row):
-                    info.append(
-                        [
-                            sheet.title,
-                            n,
-                            rows
-                            if not any(q[0] == sheet.title for q in info[1:])
-                            else [],
-                            list(row)[:34],
-                        ]
-                    )
-        info = json.loads(json.dumps(info, default=str))
-    Path(f"report/{key}.json").write_text(
-        json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    finally:
+        book.close()
+    for row in rows.values():
+        for field, _ in CHIPS.values():
+            row[field] = row[field + "_sales"] + row[field + "_other"]
+    if not rows:
+        raise ValueError("No semiconductor quantities")
+    return dict(sorted(rows.items()))
+
+
+def japan():
+    books = {}
+    seen = set()
+    for page in (1, 2):
+        url = URLS["meti"] + ("&page=2" if page == 2 else "")
+        html = download(url).decode()
+        links = list(re.finditer(r"statInfId=(\d{12})", html))
+        candidates = []
+        for i, link in enumerate(links):
+            stop = links[i + 1].start() if i + 1 < len(links) else link.end() + 5500
+            after = re.sub(r"\s+", "", re.sub("<[^>]*>", "", html[link.end() : stop]))
+            title = after.split("経済産業省生産動態統計月報")
+            candidates.append([link[1], after[:110]])
+            if (
+                link[1] in seen
+                or len(title) < 2
+                or not title[1].startswith("1統計表確報")
+            ):
+                continue
+            seen.add(link[1])
+            before = re.sub(
+                r"\s+",
+                "",
+                re.sub("<[^>]*>", "", html[link.start() - 2600 : link.start()]),
+            )
+            months = re.findall(r"(20\d\d)年(\d{1,2})月", before)
+            if not months:
+                continue
+            year, month = months[-1]
+            if year not in books:
+                books[year] = (link[1], int(month))
+        print("Reports", page, books, candidates[:1], flush=True)
+        if len(books) >= 3:
+            break
+    if len(books) < 2:
+        raise ValueError("Missing annual coverage")
+    rows = {}
+    files = []
+    for y in sorted(books, reverse=True)[:3]:
+        file_id, month = books[y]
+        data = chip_book(download(JP_FILE + file_id))
+        if max(data) != f"{y}-{month:02}":
+            raise ValueError("Unexpected workbook period")
+        rows.update(data)
+        files.append(file_id)
+    return dict(sorted(rows.items())[-36:]), files
+
+
+def validate(key, rows):
+    required = {
+        "trade": set(TRADE.values()),
+        "power": set(POWER.values()),
+        "port": {"total", "kwai_tsing", "other"},
+        "chips": {f + s for f, _ in CHIPS.values() for s in ("", "_sales", "_other")},
+    }[key]
+    if len(rows) < 13 or len(rows) > 36:
+        raise ValueError("Coverage")
+    prev = None
+    for m, r in sorted(rows.items()):
+        year, month = map(int, m.split("-"))
+        ordinal = year * 12 + month
+        if prev and ordinal != prev + 1:
+            raise ValueError("Gap")
+        prev = ordinal
+        if set(r) != required:
+            raise ValueError(f"Incomplete fields {key} {m}")
+        if (
+            key == "trade"
+            and max(
+                abs(r["exports"] - r["imports"] - r["balance"]),
+                abs(r["imports"] + r["exports"] - r["total"]),
+            )
+            > 2
+        ):
+            raise ValueError("Inconsistent trade balance")
+        if key == "power" and abs(sum(r.values()) - 2 * r["total"]) > 1:
+            raise ValueError("Inconsistent power total")
+
+
+def collect(key):
+    rows, files = japan() if key == "chips" else (hk(download(URLS[key]), key), [])
+    validate(key, rows)
+    print(key, len(rows), max(rows), rows[max(rows)], flush=True)
+    return {
+        "rows": rows,
+        "files": files,
+        "checked": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
 
 
 if __name__ == "__main__":
-    import concurrent.futures
-
     Path("report").mkdir(exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        list(pool.map(audit, URLS))
+        jobs = {
+            key: pool.submit(collect, key)
+            for key in ("trade", "power", "port", "chips")
+        }
+        for k, task in jobs.items():
+            Path(f"report/{k}.json").write_text(
+                json.dumps(task.result()), encoding="utf-8"
+            )
