@@ -132,7 +132,6 @@ def chip_book(raw, year):
     try:
         data = iter(book["実数表"].values)
         codes, labels = next(data), next(data)
-        print(year, list(labels[:25]), list(codes[8:23]), flush=True)
         positions = {}
         for month in range(1, 13):
             date = year + f"{month:02}"
@@ -182,12 +181,10 @@ def japan():
         url = URLS["meti"] + ("&page=2" if page == 2 else "")
         html = download(url).decode()
         links = list(re.finditer(r"statInfId=(\d{12})", html))
-        candidates = []
         for i, link in enumerate(links):
             stop = links[i + 1].start() if i + 1 < len(links) else link.end() + 5500
             after = re.sub(r"\s+", "", re.sub("<[^>]*>", "", html[link.end() : stop]))
             title = after.split("経済産業省生産動態統計月報")
-            candidates.append([link[1], after[:110]])
             if (
                 link[1] in seen
                 or len(title) < 2
@@ -206,7 +203,7 @@ def japan():
             year, month = months[-1]
             if year not in books:
                 books[year] = (link[1], int(month))
-        print("Reports", page, books, candidates[:1], flush=True)
+        print("Reports", page, books, flush=True)
         if len(books) >= 3:
             break
     if len(books) < 2:
@@ -265,14 +262,32 @@ def collect(key):
     }
 
 
+def merge(previous, jobs):
+    result = {}
+    errors = []
+    for key, job in jobs.items():
+        old = previous[key]
+        validate(key, old["rows"])
+        try:
+            item = job.result()
+            validate(key, item["rows"])
+            if max(item["rows"]) < max(old["rows"]) or item["checked"] < old["checked"]:
+                raise ValueError("Refusing time regression")
+            result[key] = item
+        except Exception as exc:
+            print(f"Failed {key}: {exc}", flush=True)
+            errors.append(key)
+            result[key] = old
+    return result, errors
+
+
 if __name__ == "__main__":
     Path("report").mkdir(exist_ok=True)
+    previous = json.loads(Path("previous.json").read_text())
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        jobs = {
-            key: pool.submit(collect, key)
-            for key in ("trade", "power", "port", "chips")
-        }
-        for k, task in jobs.items():
-            Path(f"report/{k}.json").write_text(
-                json.dumps(task.result()), encoding="utf-8"
-            )
+        jobs = {k: pool.submit(collect, k) for k in ("trade", "power", "port", "chips")}
+        snapshot, failed = merge(previous, jobs)
+    Path("report/monthly.json").write_text(
+        json.dumps(snapshot, separators=(",", ":")) + "\n"
+    )
+    Path("report/status.json").write_text(json.dumps(failed))

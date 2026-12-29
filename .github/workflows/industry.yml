@@ -1,25 +1,80 @@
 name: Industry data
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
   push:
     branches: [main, industry-validation]
-    paths: ['industry/**', '.github/workflows/industry.yml']
+    paths: ['industry/**', 'edge/industry.json', '.github/workflows/industry.yml']
 permissions:
   contents: read
+concurrency:
+  group: industry-data-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   sources:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Load the last verified release
+        run: |
+          set -euo pipefail
+          if [[ -n "$(git ls-remote --heads origin refs/heads/industry-data)" ]]; then
+            git fetch --depth=1 origin refs/heads/industry-data
+            git show FETCH_HEAD:monthly.json > previous.json
+          else
+            cp edge/industry.json previous.json
+          fi
       - run: python3 -m pip install openpyxl==3.1.5
-      - name: Check upstream table formats
-        run: python3 industry/sources.py
+      - name: Validate dimensions and retain failed sources
+        run: |
+          python3 -m unittest discover -s industry
+          python3 industry/sources.py
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: source-checks
+          name: monthly-indicators
           path: report/
-          retention-days: 2
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: monthly-indicators
+          path: report
+      - name: Publish only the normalized monthly table
+        run: |
+          set -euo pipefail
+          branch=refs/heads/industry-data
+          prior=$(git ls-remote --heads origin "$branch")
+          parents=()
+          if [[ -n "$prior" ]]; then
+            git fetch --depth=1 origin "$branch"
+            parents=(-p FETCH_HEAD)
+            git show FETCH_HEAD:monthly.json > prior.json
+            jq -e --slurpfile old prior.json 'to_entries | all(. as $e | $e.value.checked >= $old[0][$e.key].checked and ($e.value.rows | keys | max) >= ($old[0][$e.key].rows | keys | max))' report/monthly.json >/dev/null
+          fi
+          blob=$(git hash-object -w report/monthly.json)
+          tree=$(printf '100644 blob %s\tmonthly.json\n' "$blob" | git mktree)
+          commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" "${parents[@]}" -m "Refresh verified industry statistics")
+          git push origin "$commit:$branch"
+  quality:
+    needs: sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: monthly-indicators
+          path: report
+      - name: Flag any sources retained from the prior edition
+        run: |
+          cat report/status.json
+          jq -e 'length == 0' report/status.json
