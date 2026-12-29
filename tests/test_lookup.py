@@ -48,6 +48,30 @@ class LookupTests(unittest.TestCase):
         ]:
             self.assertIsNone(code_for(text))
 
+    @patch("tickerlight.intraday.fetch")
+    @patch("tickerlight.opend.read")
+    def test_intraday_preview_reuses_rth_only(self, read, minutes):
+        c = "usQQQ"
+        t = int(
+            market.local(c, time.time())
+            .replace(year=2026, month=6, day=22, hour=16, minute=0, second=0)
+            .timestamp()
+        )
+        q = market.snapshot(c, "QQQ", 101, 100, t + 5 * 3600, 150)
+        q["blocked"] = "closed"
+        read.return_value = {c: q}, {}
+        minutes.return_value = (
+            {},
+            {c: ("1分K", [[t - i * 60, 101, 400 - i] for i in range(389, -1, -1)])},
+        )
+        for _ in range(2):
+            answer = self.rt.action("ask", dict(text="QQQ分时"))["answer"]
+            self.assertIn("390 点", answer)
+            self.assertIn("09:31–16:00", answer)
+        minutes.assert_called_once()
+        self.assertEqual(len(q["history"]), 1)
+        self.assertNotIn(c, self.rt.e.cfg["watch"])
+
     @patch("tickerlight.opend.read")
     def test_detached(self, read):
         read.return_value = {"usQQQ": self.q}, {}

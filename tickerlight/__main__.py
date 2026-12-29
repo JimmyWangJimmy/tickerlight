@@ -137,22 +137,8 @@ class Runtime:
                 "" if len(batch) == len(codes) else "部分报价不可用，请检查代码或连接"
             )
             self.e.accept(batch, time.time())
-        # Chart backfill must never become an input tick to crossing decisions.
-        for c, q in batch.items():
-            if self.poll.is_set():
-                return
-            if c not in public or len(q["history"]) > 1 or c in old:
-                continue
-            try:
-                series = market.minutes(q)
-            except Exception:
-                continue
-            with self.lock:
-                if gen != self.generation:
-                    return
-                market.merge(q, None, series)
-                q.update(market.metrics(q))
-
+        # Historical chart data is fetched independently in Terminal.backfill.
+        # Only live snapshots participate in alert baselines and engine metrics.
         if self.chart_path and batch:
             snapshot = {
                 k: dict(ts=q["ts"], history=q["history"]) for k, q in batch.items()

@@ -4,7 +4,7 @@ import unittest
 import zlib
 from unittest.mock import Mock
 
-from tickerlight import terminal as t, research, market
+from tickerlight import terminal as t, research, market, intraday
 from tickerlight.__main__ import Runtime
 from tickerlight.device import Board
 from tickerlight.dialogue import Dialogue
@@ -33,6 +33,82 @@ class TerminalTests(unittest.TestCase):
         board.bitmap((checksum, chunks))
         board.bitmap((checksum, chunks))
         self.assertEqual(board.request.call_count, 18)
+
+    def test_quote_guide_and_gap(self):
+        chart = t.Scene("QTE")
+        chart.quote(
+            {"last": 106, "prev": 100, "change": 6}, [(0, 100), (600, 106)], t.U
+        )
+        labels = [op[3] for op in chart.ops if op[0] == "t"]
+        for text in ("昨收", "100.00", "+6.00", "+6.00%"):
+            self.assertIn(text, labels)
+        self.assertFalse(any(op[0] == "l" and op[5] == t.U for op in chart.ops))
+
+    def test_minute_backfill_is_display_only(self):
+        code = "sh600519"
+        self.e.configure("source", {"value": "mixed"}, time.time())
+        now = (
+            market.local(code, time.time())
+            .replace(year=2026, month=6, day=22, hour=9, minute=32, second=5)
+            .timestamp()
+        )
+        q = market.snapshot(code, "样本", 110, 100, now, 130)
+        q["history"].insert(0, [now - 120, 100, 30])
+        self.e.quotes[code] = q
+        self.e.cfg["selected"] = code
+        self.terminal.intraday["opend", code] = ("1分K", [[now - 60, 999, 200]])
+        self.terminal.intraday["tencent", code] = (
+            "分时",
+            [
+                [now - 86400, 999, 300],
+                [now - 125, 99, 10],
+                [now - 65, 105, 100],
+                [now - 5, 108, 120],
+                [now + 55, 999, 140],
+            ],
+        )
+        s, _, pages = self.terminal.snapshot()
+        r = next(x for x in s["rows"] if x["code"] == code)
+        self.assertEqual([x[1] for x in r["history"]], [99, 105, 110])
+        self.assertEqual(list(r["minute_volume"].values()), [90, 20])
+        self.assertEqual(r["missing"], 0)
+        self.assertIn("3 个", pages["DD"].note)
+        self.assertEqual(len(q["history"]), 2)
+        self.assertNotIn("minute_volume", q)
+        self.assertFalse(self.e.alerts)
+        self.assertFalse(self.e.prev)
+
+    def test_open_d_close_and_lunch(self):
+        code = "usQQQ"
+        base = {"code": "US.QQQ", "close": 100, "volume": 180}
+        bars = intraday.bars(
+            code,
+            [
+                dict(base, time_key="2026-06-19 16:00:00"),
+                dict(base, time_key="2026-06-22 15:59:00"),
+                dict(base, time_key="2026-06-22 16:00:00", volume=120),
+                dict(base, time_key="2026-06-22 16:01:00", is_blank=True),
+            ],
+        )
+        self.assertEqual(len(bars), 2)
+        self.assertFalse(intraday.coverage(code, bars, bars[-1][0]))
+        q = market.snapshot(code, "QQQ", 100, 99, bars[-1][0] + 18000, 900)
+        intraday.enrich(q, bars, "1分K")
+        self.assertEqual(q["history"], bars)
+        self.assertEqual(list(q["minute_volume"].values()), [120])
+        self.assertGreater(q["missing"], 0)
+        c = "hk00700"
+        noon = int(
+            market.local(c, time.time())
+            .replace(year=2026, month=6, day=22, hour=12, minute=0, second=0)
+            .timestamp()
+        )
+        axis = intraday.axis(
+            c, [noon // 60 - 1, noon // 60, noon // 60 + 60, noon // 60 + 61]
+        )
+        self.assertEqual([i - axis[0] for i in axis], [0, 1, 4, 5])
+        self.assertFalse(intraday.regular(c, market.local(c, noon + 60)))
+        self.assertTrue(intraday.regular(c, market.local(c, noon)))
 
     def test_navigation(self):
         self.rt.voice.event(["PAGE", "1"])

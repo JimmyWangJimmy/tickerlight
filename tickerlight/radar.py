@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import market
+from . import market, intraday
 from .dialogue import relevant, terms
 from .engine import check, uid
 from .terminal import Scene, A, L, G, B, label, pct, region, short, unit
@@ -296,7 +296,8 @@ def draw(item, invert, study=False):
             y = 88 - 36 * (item["prev"] - lo) / (hi - lo)
             for i in range(6, 230, 6):
                 sc.line(i, y, i + 2, y, L)
-        sc.plot(values, 6, 52, 227, 36, B, ts=ts)
+        axis = intraday.axis(c, ts)
+        sc.plot(values, 6, 52, 227, 36, B, ts=axis)
         pin = item["pin"]
         if (
             pin
@@ -304,7 +305,8 @@ def draw(item, invert, study=False):
             and ts[-1] > ts[0]
             and any(abs(t - pin) < 90 for t, p in data)
         ):
-            x = 6 + 227 * (pin // 60 - ts[0]) / (ts[-1] - ts[0])
+            tick = intraday.axis(c, [ts[0], pin // 60])[-1]
+            x = 6 + 227 * (tick - axis[0]) / (axis[-1] - axis[0])
             sc.line(x, 52, x, 90, A)
             sc.rect(x - 2, 49, 5, 5, A)
             sc.text(x + 5 if x < 199 else x - 5, 56, hm(c, pin), 9, A, x >= 199)

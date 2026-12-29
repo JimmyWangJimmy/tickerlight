@@ -149,7 +149,7 @@ def quotes(codes):
 
 
 def minutes(q):
-    c = q["code"]
+    c = symbol(q["code"])
     data = json.loads(
         fetch("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + c)
     )
@@ -159,12 +159,24 @@ def minutes(q):
         return []
     out = []
     for row in source["data"][:500]:
-        hm, price, volume, *_ = row.split()
-        dt = day.replace(hour=int(hm[:2]), minute=int(hm[2:]), second=0)
-        t = int(dt.timestamp())
-        value = float(price)
-        if t <= q["ts"] and 0 < value < 1e10 and (not out or t > out[-1][0]):
-            out.append([t, value, int(float(volume))])
+        if not isinstance(row, str):
+            continue
+        try:
+            hm, price, volume, *_ = row.split()
+            if not re.fullmatch(r"[0-9]{4}", hm):
+                continue
+            dt = day.replace(hour=int(hm[:2]), minute=int(hm[2:]), second=0)
+            t = int(dt.timestamp())
+            value, cumulative = float(price), int(float(volume))
+        except (ValueError, OverflowError):
+            continue
+        if (
+            t <= q["ts"]
+            and 0 < value < 1e10
+            and 0 <= cumulative < 1e18
+            and (not out or t > out[-1][0])
+        ):
+            out.append([t, value, cumulative])
     return out
 
 

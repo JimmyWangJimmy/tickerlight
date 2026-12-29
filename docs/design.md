@@ -14,7 +14,7 @@
 
 自选报价与价格提醒按标的固定路由。选择 OpenD 后，价格快照不会自动改用腾讯。组合模式固定将美港报价分配给富途、沪深报价分配给腾讯。切换后清空样本、越线基线和旧行情提醒灯态，历史记录保留原来源。不存在失败后隐式换源。
 
-`opend.py` 仅用本机 `OpenQuoteContext`。每轮在有超时上限的独立进程中按交易所调用[市场状态](https://openapi.futunn.com/futu-api-doc/quote/get-market-state.html)和[市场快照](https://openapi.futunn.com/futu-api-doc/quote/get-market-snapshot.html)，结束后关闭连接。单批权限或代码错误再逐只查询，SDK 原始错误不展示。单实例两轮开始间隔至少 17 秒，每轮至多 4 次市场状态请求和 20 次快照请求。其他客户端共享额度，请避免并行运行大量实例。快照轮询不请求历史 K 线。终端另按需短暂订阅 RT_DATA 以回填当日分时，并缓存至本机。按交易所时区解析 `update_time`，只接受正常证券在 MORNING 或 AFTERNOON 的常规时段数据。即使夜盘有更新也不触发提醒。OpenD 本身可能按其设置写入本地日志。
+`opend.py` 仅用本机 `OpenQuoteContext`。每轮在有超时上限的独立进程中按交易所调用[市场状态](https://openapi.futunn.com/futu-api-doc/quote/get-market-state.html)和[市场快照](https://openapi.futunn.com/futu-api-doc/quote/get-market-snapshot.html)，结束后关闭连接。单批权限或代码错误再逐只查询，SDK 原始错误不展示。单实例两轮开始间隔至少 17 秒，每轮至多 4 次市场状态请求和 20 次快照请求。其他客户端共享额度，请避免并行运行大量实例。快照轮询不请求历史 K 线。终端短暂订阅 RT_DATA 或 K_1M 回填同一交易日常规盘数据。分钟线保留在本机内存，分钟快照另有本机缓存。按交易所时区解析 `update_time`，只接受正常证券在 MORNING 或 AFTERNOON 的常规时段数据。即使夜盘有更新也不触发提醒。OpenD 本身可能按其设置写入本地日志。
 
 **独立的研究数据请求**　选择富途 OpenD 后，全球指数、日周 K 和区间量价仍会按需访问腾讯财经。报价源选择只管快照、分时和基于快照的价格提醒。
 

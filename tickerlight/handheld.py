@@ -3,11 +3,25 @@
 import re
 import threading
 import time
-from . import history, market, subjects
+from . import history, market, subjects, intraday
 from .briefing import BAD, BLOCK, plain
 from .engine import check, rule_name, stamp, validate_rule, LABEL
 from .lookup import code_for
-from .terminal import A, B, G, L, W, Scene, short, clock, pct, unit, image_frame, paint
+from .terminal import (
+    A,
+    B,
+    G,
+    L,
+    W,
+    Scene,
+    short,
+    clock,
+    chart_clock,
+    pct,
+    unit,
+    image_frame,
+    paint,
+)
 
 PAGES = ("行情", "全球", "新闻", "对话", "提醒", "情绪")
 PERIOD = ("分时", "日K", "周K")
@@ -27,10 +41,15 @@ def candles(sc, rows):
         return 106 - 48 * (v - lo) / (high - lo or 1)
 
     for i, (_, o, c, h, l, _) in enumerate(rows):
-        x = 230 - (len(rows) - 1 - i) * 8
+        x = 172 - (len(rows) - 1 - i) * 6
         hue = sc.hue(c - o)
         sc.line(x, y(h), x, y(l), hue)
-        sc.rect(x - 2.5, min(y(c), y(o)), 5, max(1, abs(y(o) - y(c))), hue)
+        sc.rect(x - 2, min(y(c), y(o)), 4, max(1, abs(y(o) - y(c))), hue)
+
+    sc.line(179, 55, 179, 107)
+    for val, ypos in ((high, 60), (lo, 103)):
+        text = f"{val:.2f}"
+        sc.text(235, ypos, text, min(11, 82 / len(text)), L, True)
 
 
 def breadth(rows):
@@ -371,7 +390,7 @@ class Handheld:
             # Don't refresh hidden index or history views during a desk chart.
             return sc.empty("研究视图", "按 1 返回行情"), None, False
         if self.page == 1:
-            title = "1 " + c[2:] + " " + short(q["name"], 5)
+            title = short(q["name"], 6) + " " + c[2:]
             src = {"opend": "OpenD", "tencent": "腾讯", "demo": "演示"}[
                 market.provider(s["source"], c)
             ]
@@ -419,7 +438,7 @@ class Handheld:
                     None,
                     False,
                 )
-            caption = src + " " + clock(q) + " " + unit(c)
+            caption = src + " " + chart_clock(q) + " " + unit(c) + intraday.badge(q)
             state = "断联快照" if q.get("error") else LABEL[q["state"]]
             if self.level:
                 sc.rows(
@@ -433,31 +452,12 @@ class Handheld:
                 )
                 caption = "X 返回   回车 设提醒"
             else:
-                hue = sc.hue(q["change"])
-                value = f"{q['last']:.2f}"
-                sc.text(5, 42, value, min(24, 205 / len(value)), W)
-                sc.text(235, 42, pct(q["change"]), 16, hue, True)
-                points = q["history"][-390:]
-                if len(points) > 1:
-                    vs = [p[1] for p in points]
-                    hi = max(*vs, q["prev"])
-                    lo = min(*vs, q["prev"])
-                    y = 105 - 42 * (q["prev"] - lo) / (hi - lo or 1)
-                    for x in range(6, 230, 7):
-                        sc.line(x, y, x + 3, y, G)
-                    sc.plot(
-                        vs,
-                        7,
-                        63,
-                        224,
-                        42,
-                        hue,
-                        lo,
-                        hi,
-                        [int(p[0] / 60) for p in points],
-                    )
-                else:
-                    sc.text(6, 84, "单笔快照 · 暂无分时", 12, L)
+                hue = (
+                    sc.hue(q["change"])
+                    if q["state"] in ("fresh", "closed", "demo") and not q.get("error")
+                    else L
+                )
+                sc.quote(q, q["history"][-390:], hue)
             return (
                 sc.finish(
                     title,

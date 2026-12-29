@@ -362,7 +362,7 @@ function showBrief(s) {
     "</div><h2>" +
     esc(v.question) +
     "</h2><p>" +
-    esc(lines.join("\n")) +
+    lines.map((line) => esc(line)).join("<br>") +
     "</p><small>" +
     esc(v.source) +
     (v.pi || v.edge_id
@@ -851,20 +851,22 @@ const hkTime = (t) =>
 function spark(r, color) {
   const a = r.trend || [];
   if (a.length < 2) return "<small>快照</small>";
-  const low = Math.min(...a),
-    span = Math.max(...a) - low || 1;
+  const times = r.minutes || [],
+    low = Math.min(...a),
+    span = Math.max(...a) - low,
+    duration = times.at(-1) - times[0];
+  const path = a.map((v, i) => {
+    const x = duration ? (times[i] - times[0]) / duration : i / (a.length - 1);
+    const y = span ? 24 - (22 * (v - low)) / span : 13;
+    const start = !i || times[i] - times[i - 1] > 1;
+    const pos = (1 + 70 * x).toFixed(1) + " " + y.toFixed(1);
+    return (start ? "M" + pos + "h0" : "L" + pos);
+  }).join(" ");
   return (
-    '<svg viewBox="0 0 72 26" aria-hidden="true"><polyline fill="none" stroke="' +
+    '<svg viewBox="0 0 74 26" aria-hidden="true"><path fill="none" stroke="' +
     color +
-    '" stroke-width="1.6" points="' +
-    a
-      .map(
-        (v, i) =>
-          (1 + (i * 70) / (a.length - 1)).toFixed(1) +
-          "," +
-          (24 - (22 * (v - low)) / span).toFixed(1),
-      )
-      .join(" ") +
+    '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="' +
+    path +
     '"/></svg>'
   );
 }
@@ -884,7 +886,7 @@ function cockpit(s) {
   const rows = s.rows
     .map((r) => {
       const color =
-        r.state === "demo" || r.state === "fresh"
+        (r.state === "demo" || r.state === "fresh") && r.change && !r.error
           ? r.change > 0 !== s.invert
             ? "#55deb2"
             : "#ff746b"
@@ -948,6 +950,14 @@ function cockpit(s) {
       : s.device.shown === (display ? h.checksum : v?.checksum)
         ? "已显示"
         : "已连接";
+  const research = s.pages[s.options.page];
+  const row = s.rows.find((r) => r.code === s.selected);
+  const coverage = display && h.page === 1 && h.period === "分时" && !h.overlay &&
+    row?.minute_kind && row.points && h.note.includes("A/D")
+    ? row.provider + " · " + row.minute_kind + " " + row.points + " 点" +
+      (row.missing ? " · 缺 " + row.missing + " 分钟" : "") + "　"
+    : "";
+  const caption = display ? coverage + (coverage ? h.note.split(" · ").at(-1) : h.note) : v ? v.source : research.note;
   const content =
     '<div class="station"><div class="bar"><h2>自选行情 <small>' +
     s.rows.length +
@@ -985,7 +995,10 @@ function cockpit(s) {
     btn("original", oneToOne ? "放大" : "1:1") +
     "</div>" +
     '<div class="bar caption"><small>' +
-    esc(status + " · " + (display ? h.note : "研究图表")) +
+    '<b>' +
+    esc(status + (display || v ? "" : " · " + research.title)) +
+    "</b>　" +
+    esc(caption) +
     "</small>" +
     btn("reset", "键位") +
     "</div></div>" +
@@ -1008,7 +1021,8 @@ function cockpit(s) {
         (s.source === "demo" ? "演示不混入真实资讯" : "暂无匹配的公开标题") +
         "</small>") +
     "</div></div>";
-  if (content !== el._content) {
+  if (content !== el._content || el._width !== el.clientWidth) {
+    el._width = el.clientWidth;
     const scroll = [...el.querySelectorAll(".tickers,.rules,.news")].map(
       (x) => x.scrollTop,
     );
@@ -1018,13 +1032,14 @@ function cockpit(s) {
     const active = list.querySelector(".picked");
     list.scrollLeft = left;
     if (
-      el.dataset.code !== s.selected &&
+      (el.dataset.code !== s.selected || !el.dataset.compact) &&
       active &&
       list.scrollWidth > list.clientWidth
     ) {
       list.scrollLeft +=
         active.getBoundingClientRect().left - list.getBoundingClientRect().left;
     }
+    el.dataset.compact = list.scrollWidth > list.clientWidth ? "1" : "";
     el.dataset.code = s.selected;
     el._content = content;
     el.querySelectorAll(".tickers,.rules,.news").forEach(

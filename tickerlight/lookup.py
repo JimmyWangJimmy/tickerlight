@@ -1,10 +1,11 @@
 """Bounded, transient quote lookup. Previewing never changes the watchlist."""
 
 import re
+import subprocess
 import time
 from collections import OrderedDict
 
-from . import market, opend
+from . import intraday, market, opend
 from .engine import LABEL
 from .terminal import A, L, Scene, VIEWS, pct, unit, short
 
@@ -60,6 +61,8 @@ class Lookup:
     def __init__(self, rt):
         self.rt = rt
         self.cache = OrderedDict()
+        self.charts = OrderedDict()
+        self.chart_next = 0
         self.next = 0
 
     def request(self, text, epoch=None):
@@ -139,6 +142,51 @@ class Lookup:
                     f"{opend.futu_code(c)} · {market.PROVIDERS[src]}。"
                     + errors.get(c, "未返回报价，请检查代码和行情权限。")
                 )
+        chart = None
+        if re.search("分时|走势", text) and not PREVIOUS.search(text):
+            key = (src, c, market.local(c, q["ts"]).date())
+            with rt.lock:
+                if (
+                    token != rt.desk.generation
+                    or mode != rt.e.cfg["source"]
+                    or (epoch is not None and epoch != rt.voice.epoch)
+                ):
+                    return rt.desk.plain("已取消本次查价。")
+                now = time.monotonic()
+                expires, chart = self.charts.get(key, (0, None))
+                request = now >= expires and now >= self.chart_next
+                if request:
+                    self.chart_next = now + 15
+                    self.charts[key] = now + 180, chart
+                    self.charts.move_to_end(key)
+                    while len(self.charts) > 16:
+                        self.charts.popitem(last=False)
+            if request:
+                try:
+                    if src == "opend":
+                        _, batch = intraday.fetch(
+                            [c], None, rt.opend_python, {c: q["ts"]}, timeout=16
+                        )
+                        result = batch.get(c)
+                    else:
+                        result = ("分时", market.minutes(q))
+                    if result and result[1]:
+                        chart = result
+                        with rt.lock:
+                            self.charts[key] = (
+                                now + (1800 if q.get("blocked") == "closed" else 180),
+                                chart,
+                            )
+                except (
+                    OSError,
+                    subprocess.SubprocessError,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    OverflowError,
+                    IndexError,
+                ):
+                    pass
         with rt.lock:
             if (
                 token != rt.desk.generation
@@ -151,6 +199,9 @@ class Lookup:
                 self.cache.move_to_end((mode, c))
                 while len(self.cache) > 16:
                     self.cache.popitem(last=False)
+            if chart:
+                q = dict(q)
+                intraday.enrich(q, chart[1], chart[0])
             return self.preview(q, src, text)
 
     def preview(self, q, src, text):
@@ -173,23 +224,54 @@ class Lookup:
             spoken = f"{voice_name}的昨收是{prev}{unit(c)}。"
             answer = f"{name} · 昨收 {prev} {unit(c)}，快照价 {value} {unit(c)}，涨跌 {delta}。\n{line}"
         sc = Scene("QTE", self.rt.e.cfg["invert"])
-        sc.text(6, 35, short(name, 19), 12, L)
-        sc.text(6, 64, prev if previous else value, 26)
-        if previous:
-            sc.text(234, 64, "昨收 · " + unit(c), 14, A, True)
+        title = "昨收" if previous else "快照"
+        foot = dt.strftime("%m/%d %H:%M %Z")
+        if not previous and len(q["history"]) > 1 and q.get("minute_kind"):
+            title = q["minute_kind"]
+            sc.quote(
+                q,
+                q["history"],
+                sc.hue(q["change"])
+                if state in (LABEL["fresh"], LABEL["closed"])
+                else L,
+            )
+            first, last = (
+                market.local(c, q["history"][i][0]).strftime("%H:%M") for i in (0, -1)
+            )
+            foot = (
+                f"{first}–{last} 缺{q['missing']}"
+                if q.get("missing")
+                else dt.strftime("%m/%d") + f" {first}–{last}"
+            )
+            missing = f"缺 {q['missing']} 分钟。" if q.get("missing") else ""
+            answer = answer.replace(
+                "临时快照，加入自选后可持续跟踪和积累分时。",
+                f"常规盘{title} {first}–{last}，共 {len(q['history'])} 点。{missing}未加入自选。",
+            )
         else:
-            sc.text(234, 64, delta, 17, sc.hue(q["change"]), True)
-        sc.line(6, 84, 234, 84)
-        sc.text(
-            6, 99, (f"快照 {value}" if previous else f"昨收 {prev}") + " " + unit(c), 11
-        )
-        sc.text(234, 99, "未加入自选", 10, A, True)
+            if not previous and re.search("分时|走势", text):
+                answer = answer.replace(
+                    "临时快照，加入自选后可持续跟踪和积累分时。",
+                    "本次未取得同日分时，仅显示快照。",
+                )
+            sc.text(6, 35, short(name, 19), 12, L)
+            sc.text(6, 64, prev if previous else value, 26)
+            if previous:
+                sc.text(234, 64, "昨收 · " + unit(c), 14, A, True)
+            else:
+                sc.text(234, 64, delta, 17, sc.hue(q["change"]), True)
+            sc.line(6, 84, 234, 84)
+            sc.text(
+                6,
+                99,
+                (f"快照 {value}" if previous else f"昨收 {prev}") + " " + unit(c),
+                11,
+            )
+            sc.text(234, 99, "未加入自选", 10, A, True)
         sc.finish(
-            symbol + (" · 昨收" if previous else " · 快照"),
+            symbol + " · " + title,
             state,
-            ("OpenD" if src == "opend" else "腾讯")
-            + " "
-            + dt.strftime("%m/%d %H:%M %Z"),
+            ("OpenD" if src == "opend" else "腾讯") + " " + foot,
             answer,
         )
         return self.rt.desk.present(

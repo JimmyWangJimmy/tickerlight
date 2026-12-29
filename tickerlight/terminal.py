@@ -3,6 +3,7 @@
 import base64
 import math
 import statistics
+import subprocess
 import time
 import threading
 import zlib
@@ -84,6 +85,12 @@ def clock(q):
     )
 
 
+def chart_clock(q):
+    if q.get("chart_end") and q["ts"] - q["chart_end"] > 120:
+        return market.local(q["code"], q["chart_end"]).strftime("%m/%d %H:%M")
+    return clock(q)
+
+
 def unit(c):
     return {"hk": "港元", "us": "美元"}.get(c[:2], "元")
 
@@ -146,11 +153,44 @@ class Scene:
             for i, v in enumerate(vs)
         ]
         for i, (a, b) in enumerate(points):
-            if i and (not ts or t[i] - t[i - 1] <= 2):
+            if i and (not ts or t[i] - t[i - 1] == 1):
                 self.line(*points[i - 1], a, b, c, 1.5)
             else:
                 self.rect(a - 1, b - 1, 2, 2, c)
         self.rect(points[-1][0] - 1.4, points[-1][1] - 1.4, 3, 3, c)
+
+    def guide(self, x, end, y, color=L):
+        for left in range(x, end, 7):
+            self.line(left, y, min(left + 3, end), y, color)
+
+    def quote(self, q, history, hue):
+        """Same scale and previous-close reference on both quote surfaces."""
+        value, move = f"{q['last']:.2f}", pct(q["change"])
+        self.text(5, 39, value, min(25, 212 / len(value)))
+        self.text(235, 39, move, min(18, 147 / len(move)), hue, True)
+        prev = q["prev"]
+        if len(history) < 2:
+            self.text(6, 82, "单笔快照 · 暂无分时", 12, L)
+            self.text(235, 72, "昨收", 10, L, True)
+            self.text(235, 91, f"{prev:.2f}", 11, W, True)
+            return
+        values = [p[1] for p in history]
+        times = intraday.axis(q.get("code", "us"), [int(p[0] // 60) for p in history])
+        low, high = min(prev, min(values)), max(prev, max(values))
+
+        def ordinate(v):
+            return 82 if high == low else 105 - 46 * (v - low) / (high - low)
+
+        self.guide(6, 173, ordinate(prev), "#8296a4")
+        self.plot(values, 7, 59, 164, 46, hue, low, high, times)
+        end = 171 if times[-1] != times[0] else 7
+        self.rect(end - 2, ordinate(values[-1]) - 2, 4, 4, hue)
+        self.line(180, 59, 180, 106)
+        self.guide(188, 209, 65)
+        self.text(235, 65, "昨收", 10, L, True)
+        self.text(235, 82, f"{prev:.2f}", min(12, 81 / len(f"{prev:.2f}")), W, True)
+        diff = f"{q['last'] - prev:+.2f}"
+        self.text(235, 101, diff, min(12, 81 / len(diff)), hue, True)
 
     def finish(self, title, right, foot, note, color=A):
         self.text(5, 9, short(title, 13), 12)
@@ -251,7 +291,7 @@ def scenes(s, opts, fin, events, rates, offset=0, zoom=False):
         if market.provider(s["source"], c) == "opend"
         else "腾讯"
     )
-    footer = f"{src} {clock(q)} {state}"
+    footer = f"{src} {chart_clock(q)} {state}"
     group = [r for r in watch if region(r["code"]) == region(c)]
     active = [r for r in watch if r["state"] in ("demo", "fresh")]
     same = [r for r in group if r in active]
@@ -272,18 +312,13 @@ def scenes(s, opts, fin, events, rates, offset=0, zoom=False):
             out[k].empty(name + " · 无报价", q["error"] or "等待最新快照", footer)
     else:
         vals = [r[1] for r in history]
-        t0 = [r[0] // 60 for r in history]
+        t0 = intraday.axis(c, [r[0] // 60 for r in history])
         hue = rows.hue(q["change"]) if q in active else L
-        rows.text(5, 40, f"{q['last']:.2f}", 25)
-        rows.text(234, 41, pct(q["change"]), 17, hue, True)
-        rows.line(6, 82, 234, 82)
-        rows.plot(vals, 7, 61, 224, 43, hue, ts=t0)
-        if len(vals) < 2:
-            rows.text(12, 78, "等待第二笔报价", 10, L)
+        rows.quote(q, history, hue)
         rows.finish(
             name + " " + c[2:],
             state,
-            footer,
+            f"{src} {chart_clock(q)} {unit(c)}" + intraday.badge(q),
             f"{name} {q['last']:.2f}{unit(c)}，较昨收{pct(q['change'])}。{footer}。",
             hue,
         )
@@ -296,11 +331,13 @@ def scenes(s, opts, fin, events, rates, offset=0, zoom=False):
             for v in vals:
                 peak = max(v, peak)
                 curve.append((v / peak - 1) * 100)
-            dd.line(6, 30, 234, 30)
-            dd.plot(curve, 7, 32, 224, 70, dd.down, min(-0.01, min(curve)), 0, t0)
+            dd.text(5, 38, pct(curve[-1]), 18, dd.hue(curve[-1]))
+            dd.text(235, 38, "最大 " + pct(min(curve)), 12, L, True)
+            dd.guide(6, 235, 56)
+            dd.plot(curve, 7, 56, 225, 49, dd.down, min(-0.01, min(curve)), 0, t0)
             dd.finish(
                 name + " · 回撤",
-                pct(curve[-1]),
+                "距观测高点",
                 footer,
                 f"已采集的 {len(vals)} 个同日价格点中，最大回撤 {pct(min(curve))}，距观测高点 {pct(curve[-1])}。非全天或历史最大回撤。",
                 dd.down,
@@ -312,7 +349,7 @@ def scenes(s, opts, fin, events, rates, offset=0, zoom=False):
                 if "minute_volume" in q
                 else max(0, b[2] - a[2])
             )
-            if b[0] - a[0] <= 100
+            if b[0] // 60 == a[0] // 60 + 1 and b[0] - a[0] <= 119
             else None
             for a, b in zip(history, history[1:])
         ][-38:]
@@ -324,19 +361,27 @@ def scenes(s, opts, fin, events, rates, offset=0, zoom=False):
         else:
             mean = statistics.mean(good)
             width = 224 / len(bars)
+            ratio = f"{bars[-1] / mean:.2f}x"
+            vol.text(5, 37, ratio, 19, A if bars[-1] > mean else B)
+            vol.text(81, 37, "最近一段", 11, L)
+            vol.guide(161, 181, 37, W)
+            vol.text(235, 37, "窗口均量", 11, W, True)
             for i, v in enumerate(bars):
-                if not v:
+                if v is None:
                     continue
-                h = 72 * v / max(good)
+                h = 52 * v / max(good)
                 vol.rect(
-                    7 + i * width, 105 - h, width - 1, max(1, h), A if v > mean else B
+                    7 + i * width,
+                    107 - max(1, h),
+                    width - 1,
+                    max(1, h),
+                    A if v > mean else B,
                 )
-            y = 105 - 72 * mean / max(good)
-            vol.line(5, y, 234, y, L)
-            ratio = f"{bars[-1] / mean:.2f}x" if bars[-1] is not None else "缺段"
+            y = 107 - 52 * mean / max(good)
+            vol.guide(6, 234, y, W)
             vol.finish(
                 name + " · 量能",
-                ratio,
+                f"样本 {len(good)} 段",
                 footer,
                 "按相邻分钟采样的累计成交量差分。最近一段为窗口平均的 "
                 + ratio
@@ -502,16 +547,30 @@ def compare(out, q, same, group, o, footer, proxy=None):
         refline = [agg(r) for r in zip(*(paths if include else paths[1:]))]
         lo = min(paths[0] + refline)
         hi = max(paths[0] + refline)
-        rel.plot(paths[0], 6, 28, 168, 70, A, lo, hi, ts)
-        rel.plot(refline, 6, 28, 168, 70, B, lo, hi, ts)
+        if lo < 0 < hi:
+            rel.guide(6, 160, 29 + 74 * hi / (hi - lo), G)
+        axis = intraday.axis(c, ts)
+        rel.plot(paths[0], 7, 29, 151, 74, A, lo, hi, axis)
+        rel.plot(refline, 7, 29, 151, 74, B, lo, hi, axis)
     else:
         rel.text(8, 65, "等待共同分钟点", 11, L)
-    rel.text(235, 42, pct(q["change"]), 10, A, True)
-    rel.text(235, 78, pct(ref), 10, B, True)
+    rel.line(165, 28, 165, 105)
+    rel.text(235, 34, short(q["name"], 6), 10, A, True)
+    rel.text(235, 52, pct(q["change"]), 13, A, True)
+    rel.text(
+        235,
+        79,
+        short(external, 6) if external else ("等权" if include else "自选中位"),
+        10,
+        B,
+        True,
+    )
+    rel.text(235, 97, pct(ref), 13, B, True)
     bench = external or ("含自身等权" if include else "其他自选中位")
     rel.finish(
         label(q) + " · 相对",
-        f"{delta:+.2f} pp",
+        ("领先 " if delta > 0 else "落后 " if delta < 0 else "")
+        + f"{abs(delta):.2f} pp",
         LABEL[q["state"]] + " · " + bench,
         f"{label(q)}{pct(q['change'])}，{bench}{pct(ref)}，"
         + (
@@ -921,8 +980,10 @@ class Terminal:
         # Enrich only the detached copy. Do not feed historical prices into alerts.
         s = self.rt.e.view(time.time())
         for row in s["rows"]:
-            if market.provider(s["source"], row["code"]) == "opend":
-                intraday.enrich(row, self.intraday.get(row["code"]))
+            src = market.provider(s["source"], row["code"])
+            if src != "demo":
+                kind, history = self.intraday.get((src, row["code"]), ("快照", []))
+                intraday.enrich(row, history, kind)
                 if not with_volume:
                     row.pop("minute_volume", None)
         return s
@@ -941,7 +1002,10 @@ class Terminal:
                 if proxy:
                     ref = proxy.copy()
                     ref["state"] = market.status(ref, s["now"])
-                    intraday.enrich(ref, self.intraday.get(ref["code"]))
+                    kind, history = self.intraday.get(
+                        (provider, ref["code"]), ("快照", [])
+                    )
+                    intraday.enrich(ref, history, kind)
                     s["proxy"] = ref
             fin = (
                 self.fin.get(c, [])
@@ -983,6 +1047,9 @@ class Terminal:
         for row in s["rows"]:
             row["points"] = len(row["history"])
             row["trend"] = [x[1] for x in row["history"][-90:]]
+            row["minutes"] = intraday.axis(
+                row["code"], [int(x[0] // 60) for x in row["history"][-90:]]
+            )
         return dict(
             hand=self.rt.hand.view(),
             alerts=[
@@ -1026,7 +1093,11 @@ class Terminal:
                         "ts",
                         "error",
                         "points",
+                        "minute_kind",
+                        "missing",
+                        "chart_end",
                         "trend",
+                        "minutes",
                     )
                 }
                 for r in s["rows"]
@@ -1113,59 +1184,109 @@ class Terminal:
                 pass
             time.sleep(2)
 
-    def backfill(self):
+    def backfill(self, src):
+        # One bounded loop per provider. Slow SDK subscriptions never block a
+        # different source, live snapshot polling, or the device heartbeat.
         due = {}
         while True:
             time.sleep(2)
-            try:
-                with self.rt.lock:
-                    e = self.rt.e
-                    c = self.rt.desk.focus()
-                    if (
-                        market.provider(e.cfg["source"], c) != "opend"
-                        or c not in e.quotes
+            with self.rt.lock:
+                e = self.rt.e
+                mode = e.cfg["source"]
+                selected = self.rt.desk.focus()
+                codes = [
+                    c
+                    for c in e.cfg["watch"]
+                    if market.provider(mode, c) == src and c in e.quotes
+                ]
+                codes.sort(key=lambda c: (c != selected, region(c) != region(selected)))
+                now = time.monotonic()
+                request = {}
+                for c in codes:
+                    q = e.quotes[c]
+                    closed = e.state(c, time.time()) == "closed"
+                    key = (c, market.local(c, q["ts"]).date(), closed)
+                    if now >= due.get(key, 0) and now >= due.get(c, 0):
+                        request[c] = (key, dict(q))
+                        due[key] = due[c] = now + (180 if src == "opend" else 60)
+                        if len(request) == 4:
+                            break
+                if not request:
+                    continue
+                ref, name = (
+                    intraday.PROXY.get(selected[:2], (None, ""))
+                    if src == "opend"
+                    and selected in request
+                    and len(request) < 4
+                    and sum(region(c) == region(selected) for c in e.cfg["watch"]) == 1
+                    else (None, "")
+                )
+                if ref == selected or now < due.get(ref, 0):
+                    ref = None
+                if ref:
+                    due[ref] = now + 180
+            quotes, series = {}, {}
+            if src == "opend":
+                try:
+                    quotes, series = intraday.fetch(
+                        [*request] + ([ref] if ref else []),
+                        ref,
+                        self.rt.opend_python,
+                        {c: q["ts"] for c, (_, q) in request.items()},
+                    )
+                except (OSError, subprocess.SubprocessError, ValueError):
+                    continue
+            else:
+                for c, (_, q) in request.items():
+                    with self.rt.lock:
+                        if mode != e.cfg["source"] or c not in e.cfg["watch"]:
+                            continue
+                    try:
+                        series[c] = ("分时", market.minutes(q))
+                    except (
+                        OSError,
+                        ValueError,
+                        KeyError,
+                        TypeError,
+                        OverflowError,
+                        IndexError,
                     ):
                         continue
-                    codes = [c] + [
-                        x for x in e.cfg["watch"] if x != c and region(x) == region(c)
-                    ]
-                    ref, name = (
-                        intraday.PROXY.get(c[:2], (None, ""))
-                        if len(codes) == 1
-                        else (None, "")
-                    )
-                    if ref == c:
-                        ref = None
-                    now = time.monotonic()
-                    closed = e.state(c, time.time()) == "closed"
-                    key = (c, ref, closed, market.local(c, e.quotes[c]["ts"]).date())
-                    if now < due.get(key, 0):
-                        continue
-                    due[key] = now + 180
-                    request = [
-                        x
-                        for x in (codes[:4] + ([ref] if ref else []))
-                        if now >= due.get(x, 0)
-                    ]
-                    for x in request:
-                        due[x] = now + 180
-                if not request and not ref:
+            with self.rt.lock:
+                if mode != e.cfg["source"]:
                     continue
-                quotes, series = intraday.fetch(request, ref, self.rt.opend_python)
-                with self.rt.lock:
-                    if ref in quotes:
-                        self.proxies[c] = dict(quotes[ref], name=name)
-                    for x, values in series.items():
-                        if values:
-                            self.intraday[x] = values
-                            if closed:
-                                due[x] = now + 1800
-                    if closed and series.get(c):
-                        due[key] = now + 1800
-                    self.changed()
-            except Exception:
-                continue
+                if ref and ref in quotes:
+                    self.proxies[selected] = dict(quotes[ref], name=name)
+                for c, (kind, values) in series.items():
+                    current = quotes.get(c) if c == ref else e.quotes.get(c)
+                    if (
+                        not current
+                        or not values
+                        or (c != ref and c not in e.cfg["watch"])
+                    ):
+                        continue
+                    day = market.local(c, current["ts"]).date()
+                    if market.local(c, values[-1][0]).date() != day:
+                        continue
+                    previous = self.intraday.get((src, c))
+                    if (
+                        previous
+                        and market.local(c, previous[1][-1][0]).date() == day
+                        and len(previous[1]) > len(values)
+                    ):
+                        continue
+                    self.intraday[src, c] = kind, values
+                    if (
+                        c in request
+                        and request[c][0][2]
+                        and len(values) > 1
+                        and intraday.coverage(c, values, current["ts"])
+                    ):
+                        due[request[c][0]] = now + 1800
+                self.changed()
 
     def start(self):
-        for task in [self.refresh, self.render, self.backfill]:
+        for task in [self.refresh, self.render]:
             threading.Thread(target=task, daemon=True).start()
+        for src in ("opend", "tencent"):
+            threading.Thread(target=self.backfill, args=(src,), daemon=True).start()

@@ -1113,7 +1113,16 @@ header .cmd {
 }
 @media (max-width: 760px) {
   #cockpit .ticker {
-    width: 185px;
+    width: max(166px, calc(50% - 3px));
+    grid-template-columns: minmax(0, 1fr) auto;
+    scroll-snap-align: start;
+    padding-inline: 6px;
+  }
+  #cockpit .tickers {
+    scroll-snap-type: x proximity;
+  }
+  #cockpit .ticker strong {
+    font-size: 14px;
   }
   #cockpit .ticker small {
     white-space: nowrap;
@@ -1124,4 +1133,19 @@ header .cmd {
   #cockpit .preset {
     margin-bottom: 6px;
   }
+}
+
+#cockpit .caption {
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 5px;
+}
+#cockpit .caption small {
+  line-height: 1.6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#cockpit .caption b {
+  color: var(--fg);
+  font-weight: 500;
 }

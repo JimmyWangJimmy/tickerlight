@@ -88,16 +88,17 @@ def band_chart(f, data, reverse):
     sc = Scene("EDGE", reverse)
     q = f["quote"]
     if data:
-        sc.text(5, 38, f"{q['last']:.2f}", 18)
-        sc.text(234, 38, f"距高点 {data['below']:.2f}%", 11, A, True)
+        value = f"{q['last']:.2f}"
+        sc.text(5, 38, value, min(21, 192 / len(value)))
+        sc.text(234, 38, f"距高点 {data['below']:.2f}%", 12, A, True)
         sc.rect(9, 60, 222, 5, G)
         x = 9 + 222 * data["position"] / 100
         if x > 10:
             sc.rect(9, 60, x - 9, 5, B)
         sc.rect(x - 2, 54, 4, 17, A)
-        sc.text(7, 80, f"低 {q['low']:.2f}", 10, L)
-        sc.text(235, 80, f"高 {q['high']:.2f}", 10, L, True)
-        sc.text(6, 101, f"开 {q['open']:.2f}", 11)
+        sc.text(6, 81, f"低 {q['low']:.2f}", 11, L)
+        sc.text(235, 81, f"高 {q['high']:.2f}", 11, L, True)
+        sc.text(6, 101, f"位置 {data['position']:.1f}%", 12, B)
         sc.text(234, 101, f"振幅 {data['amplitude']:.2f}%", 11, right=True)
     else:
         sc.text(8, 62, "无有效高低区间", 14, A)
