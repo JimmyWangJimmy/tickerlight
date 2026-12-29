@@ -1,9 +1,8 @@
-import openpyxl,io,urllib.request as u
-for code in ["vs","no","uo","inv"]:
- d=u.urlopen(f"https://www.census.gov/manufacturing/m3/prel/historical_data/histshts/naics/naics{code}p.xlsx",timeout=35).read()
- w=openpyxl.load_workbook(io.BytesIO(d),read_only=True,data_only=True)
- print(code,len(d),w.sheetnames[:16],flush=True)
- if code=="vs":
-  for sheet in w.worksheets[:2]:
-   rows=[r[:9] for r in sheet.values]
-   print("DATA",len(rows),rows[:10],rows[-3:],flush=True)
+import urllib.request as u
+for k in ['VS','NO','UO','TI']:
+ try:
+  ids=','.join('A'+code+'S'+k for code in ['34','33','35','36'])
+  url='https://fred.stlouisfed.org/graph/fredgraph.csv?id='+ids
+  d=u.urlopen(url,timeout=22).read()
+  print(k,d[:90],d[-88:],flush=True)
+ except OSError as e: print(k,e,flush=True)
