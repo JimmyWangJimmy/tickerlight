@@ -5,8 +5,33 @@ import { memory } from "./local.mjs";
 const DB = memory(),
   v = "2026-07-28",
   old = "2025-11-25";
+const issue = async (
+  user,
+  method = "POST",
+  id = "",
+  origin = "https://example.org",
+) =>
+  api.fetch(
+    new Request("https://example.org/api/keys" + id, {
+      method,
+      headers: {
+        origin,
+        "x-tickerlight-action": "keys",
+        ...(user
+          ? {
+              "oai-authenticated-user-id": user,
+              "oai-authenticated-user-email": user + "@example.invalid",
+            }
+          : {}),
+      },
+    }),
+    { DB },
+  );
+const auth = (key) => ({ Authorization: "Bearer " + key });
+const first = await (await issue("one")).json();
+const second = await (await issue("two")).json();
 const call = async (method, p = {}, sid = null, more = {}) => {
-  const headers = { "content-type": "application/json" };
+  const headers = { "content-type": "application/json", ...auth(first.key) };
   if (sid) {
     headers["mcp-session-id"] = sid;
     headers["mcp-protocol-version"] = old;
@@ -130,7 +155,17 @@ test("both sessions, pinned evidence, gap handling, expiry and replay", async (t
       .structuredContent.data.rows.length,
     11,
   );
-  assert.equal(count, 4);
+  const modern = (await tool("research_brief", args)).structuredContent;
+  const v2params = {
+    name: "follow_up",
+    arguments: { snapshot_id: modern.snapshot_id },
+  };
+  const other = await (
+    await call("tools/call", v2params, null, auth(second.key))
+  ).json();
+  assert.equal(other.result.structuredContent.status, "unavailable");
+  assert.equal((await call("tools/list", {}, a, auth(second.key))).status, 404);
+  assert.equal(count, 8);
   t.mock.method(Date, "now", () => Date.parse("2025-03-18T14:11:10Z"));
   assert.equal(
     (await tool("follow_up", frozen, a)).structuredContent.status,
@@ -139,7 +174,7 @@ test("both sessions, pinned evidence, gap handling, expiry and replay", async (t
   await api.fetch(
     new Request("https://example.org/api/mcp", {
       method: "DELETE",
-      headers: { "mcp-session-id": a },
+      headers: { "mcp-session-id": a, ...auth(first.key) },
     }),
     { DB },
   );
@@ -197,4 +232,57 @@ test("daily fallback checks identity, excludes missing days and reports its own 
     (await tool("price_history", args)).structuredContent.status,
     "unavailable",
   );
+});
+test("closed by default and user boundaries", async () => {
+  for (const path of ["/api/mcp", "/mcp"]) {
+    for (const method of ["GET", "POST", "DELETE"]) {
+      const r = await api.fetch(
+        new Request("https://example.org" + path, { method }),
+        { DB },
+      );
+      assert.equal(r.status, 401);
+      assert.match(r.headers.get("www-authenticate"), /^Bearer/);
+    }
+  }
+  assert.equal((await issue(null)).status, 401);
+  assert.equal(
+    (await issue("two", "POST", "", "https://another.example")).status,
+    403,
+  );
+  const list = await (await issue("two", "GET")).json();
+  assert.deepEqual(Object.keys(list.keys[0]).sort(), [
+    "created",
+    "expires",
+    "id",
+  ]);
+  assert.equal(list.keys.length, 1);
+  assert.equal((await issue("one", "DELETE", "/" + second.id)).status, 404);
+  assert.equal(
+    (await call("tools/list", {}, null, auth("tl_" + "0".repeat(64)))).status,
+    401,
+  );
+});
+test("cap, revoke, expire and reject existing sessions", async (t) => {
+  for (let i = 0; i < 5; i++) assert.equal((await issue("cap")).status, 201);
+  assert.equal((await issue("cap")).status, 409);
+  const third = await (await issue("three")).json();
+  const headers = auth(third.key);
+  assert.equal((await call("tools/list", {}, null, headers)).status, 200);
+  const start = await call(
+    "initialize",
+    {
+      protocolVersion: old,
+      clientInfo: { name: "qa", version: "1" },
+      capabilities: {},
+    },
+    null,
+    headers,
+  );
+  const sid = start.headers.get("mcp-session-id");
+  assert.ok(sid);
+  assert.equal((await issue("three", "DELETE", "/" + third.id)).status, 200);
+  assert.equal((await call("tools/list", {}, sid, headers)).status, 401);
+  assert.equal((await call("tools/list", {}, null, headers)).status, 401);
+  t.mock.method(Date, "now", () => first.expires * 1000);
+  assert.equal((await call("tools/list")).status, 401);
 });

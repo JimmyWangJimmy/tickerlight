@@ -10,6 +10,9 @@ export function memory() {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(new URL("./drizzle/0001_keys.sql", import.meta.url), "utf8"),
+  );
   return {
     prepare(sql) {
       return {
@@ -19,6 +22,7 @@ export function memory() {
           return {
             run: () => stmt.run(...args),
             first: () => stmt.get(...args),
+            all: () => ({ results: stmt.all(...args) }),
           };
         },
       };
@@ -31,6 +35,13 @@ export function memory() {
 if (process.argv[2] === "serve") {
   const DB = memory();
   createServer(async (req, res) => {
+    // Native Site identity is trusted only behind the hosting ingress.
+    for (const key of Object.keys(req.headers))
+      if (key.startsWith("oai-")) delete req.headers[key];
+    if (process.argv.includes("--demo-user")) {
+      req.headers["oai-authenticated-user-id"] = "loopback";
+      req.headers["oai-authenticated-user-email"] = "local@example.invalid";
+    }
     const req2 = new Request("http://127.0.0.1:8899" + req.url, {
       method: req.method,
       headers: req.headers,

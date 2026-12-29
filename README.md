@@ -2,13 +2,13 @@
 
 ## 让 Agent 直接查行情和做研究
 
-**[远程 MCP](docs/remote.md) · 直接连接**　选择 Streamable HTTP，粘贴下方地址。无需密钥、部署或本地软件。
+**[打开 TickerLight 网站](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · 登录后创建个人密钥。添加远程 MCP 时选择 Streamable HTTP，认证选择 Bearer Token，粘贴密钥。无需自行部署。
 
 ```text
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[远程配置](examples/mcp-remote.json) · 11 个只读工具。试问「比较 QQQ 和 SPY 最近共同交易时段的表现，给出反证并复算。」公开数据可能延迟。
+[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · 11 个只读工具。试问「比较 QQQ 和 SPY 最近共同交易时段的表现，给出反证并复算。」公开数据可能延迟。
 
 ### 可选本机接入
 

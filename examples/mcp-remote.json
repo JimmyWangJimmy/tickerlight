@@ -2,7 +2,10 @@
   "mcpServers": {
     "tickerlight": {
       "type": "http",
-      "url": "https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp"
+      "url": "https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_KEY>"
+      }
     }
   }
 }

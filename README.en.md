@@ -2,7 +2,7 @@
 
 ## Research from an MCP client
 
-**[Hosted MCP](docs/remote.md)** · Choose Streamable HTTP and paste this URL. No API key, installation or self-hosting required.
+**[Open TickerLight](https://tickerlight-mcp.jimmywang000.chatgpt.site/)** · Sign in and create a personal key. Choose Streamable HTTP and Bearer Token in your MCP client. No local installation or self-hosting required. [Setup guide](docs/remote.md)
 
 ```text
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp

@@ -1,14 +1,29 @@
-"""Real network check. No credentials, private inputs or saved observations."""
+"""Real network check. Send a bearer key only to the official hosted endpoint or local test server."""
 
 import asyncio
+import os
 import sys
 from urllib.parse import urlsplit
 
+import httpx2
 from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
 
 
 async def probe(url, mode):
-    async with Client(url, mode=mode, read_timeout_seconds=60) as client:
+    headers = {}
+    if url == "https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp":
+        headers["Authorization"] = "Bearer " + os.environ["TICKERLIGHT_API_KEY"]
+    elif url == "http://127.0.0.1:8899/api/mcp":
+        headers["Authorization"] = "Bearer " + os.environ["TICKERLIGHT_LOCAL_TEST_KEY"]
+    async with (
+        httpx2.AsyncClient(headers=headers, timeout=60) as http,
+        Client(
+            streamable_http_client(url, http_client=http),
+            mode=mode,
+            read_timeout_seconds=60,
+        ) as client,
+    ):
         tools = (await client.list_tools()).tools
         if len(tools) != 11 or not all(t.annotations.read_only_hint for t in tools):
             raise RuntimeError("Unexpected tool catalog")

@@ -43,22 +43,24 @@ async function serve(req, env) {
     h = req.headers,
     db = env.DB;
   if (url.pathname === "/healthz") return Response.json({ ok: true });
-  if (url.pathname === "/" && req.method === "GET")
-    return Response.json({
-      name: "TickerLight MCP",
-      transport: "Streamable HTTP",
-      url: url.origin + "/api/mcp",
-      supportedVersions: versions,
-      tools: tools.map((t) => t.name),
-      source: "https://github.com/JimmyWangJimmy/tickerlight",
-    });
+  if (req.method === "GET") {
+    const asset = page(url.pathname);
+    if (asset) return asset;
+  }
+  if (
+    !url.search &&
+    (url.pathname === "/api/keys" || url.pathname.startsWith("/api/keys/"))
+  )
+    return manage(req, db, url);
   if (!["/mcp", "/api/mcp"].includes(url.pathname) || url.search)
     return new Response(null, { status: 404 });
   if (h.has("origin") && h.get("origin") !== url.origin)
     return new Response(null, { status: 403 });
+  const principal = await authorize(req, db, url.pathname);
+  if (!principal) return denied(h.has("authorization"));
   const sid = h.get("mcp-session-id"),
     session = /^[0-9a-f]{64}$/.test(sid || "")
-      ? "s:" + (await digest(sid))
+      ? "s:" + (await digest([principal, sid]))
       : null;
   if (req.method === "DELETE" && session) {
     await db.prepare("DELETE FROM cache WHERE k=?").bind(session).run();
@@ -90,7 +92,7 @@ async function serve(req, env) {
   let bytes,
     body,
     id = null;
-  const headers = { "Cache-Control": "no-store" };
+  const headers = { ...noStore };
   const fail = (code, message, status = 400) =>
     Response.json(
       { jsonrpc: "2.0", id, error: { code, message } },
@@ -158,7 +160,7 @@ async function serve(req, env) {
     )
       return fail(-32602, "Invalid initialize");
     const fresh = token();
-    await save(db, "s:" + (await digest(fresh)), true, 1800);
+    await save(db, "s:" + (await digest([principal, fresh])), true, 1800);
     headers["Mcp-Session-Id"] = fresh;
     return success({ ...meta, serverInfo: info, protocolVersion: legacy });
   }
@@ -186,13 +188,7 @@ async function serve(req, env) {
     });
   let value;
   try {
-    // Bind modern requests to an authenticated Site identity if one exists.
-    // Anonymous callers rely on the random capability. No identity is saved.
-    const owner = modern
-      ? url.pathname === "/mcp"
-        ? "site:" + (h.get("oai-authenticated-user-id") || "anonymous")
-        : "public"
-      : session;
+    const owner = modern ? principal : session;
     value = await run(tool.name, args, db, owner);
   } catch {
     value = result(

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TickerLight · 金融研究 MCP</title>
+    <meta
+      name="description"
+      content="接入美股、港股与 A 股研究工具。获取个人密钥，比较行情，核对财报并复算研究结果。"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" class="defs" aria-hidden="true">
+      <defs>
+        <symbol id="mark" viewBox="0 0 32 32">
+          <path
+            d="M0 20H7L11 7L16 26L21 4L24 16H32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </symbol>
+        <symbol id="copy" viewBox="0 0 24 24">
+          <rect x="8" y="8" width="13" height="13" rx="3" />
+          <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
+        </symbol>
+        <symbol id="north" viewBox="0 0 24 24">
+          <path d="M5 19 19 5M6 5h13v13" />
+        </symbol>
+        <symbol id="key" viewBox="0 0 24 24">
+          <path d="M13 14a6 6 0 1 0-3-3l-8 8v3h4v-3h3v-2h1z" />
+          <circle cx="16" cy="8" r="1" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="/"
+          ><svg><use href="#mark" /></svg>TickerLight</a
+        >
+        <nav>
+          <a href="#start">接入指南</a><a href="#catalog">工具目录</a
+          ><a
+            href="https://github.com/JimmyWangJimmy/tickerlight"
+            target="_blank"
+            rel="noopener"
+            >GitHub <svg><use href="#north" /></svg
+          ></a>
+        </nav>
+        <a
+          class="account"
+          href="/signin-with-chatgpt?return_to=%2F%23keys"
+          target="_top"
+          >登录</a
+        >
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <div class="wrap intro">
+          <div class="micro">
+            <span class="led"></span> FINANCIAL RESEARCH &nbsp; / &nbsp; MCP
+          </div>
+          <h1>TickerLight<span>.</span></h1>
+          <h2>让 Agent 读懂市场</h2>
+          <p>
+            一条连接，研究美股、港股和 A 股。<br />查行情、读财报，用同一份数据复算每个判断。
+          </p>
+          <div class="actions">
+            <a
+              class="primary keylink"
+              target="_top"
+              href="/signin-with-chatgpt?return_to=%2F%23keys"
+              ><svg><use href="#key" /></svg><span>获取访问密钥</span></a
+            ><a href="#start">查看接入指南 <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="wrap caption">
+          <span>01 &nbsp; / &nbsp; 03</span>
+          <div class="regions" aria-label="选择研究示例">
+            <button data-tab="0" aria-pressed="true">美股</button
+            ><button data-tab="1" aria-pressed="false">港股</button
+            ><button data-tab="2" aria-pressed="false">A 股</button>
+          </div>
+        </div>
+      </section>
+      <div class="sample">
+        <div class="wrap line">
+          <span class="tag">试着问</span><span id="prompt"></span
+          ><button data-copy="prompt" aria-label="复制问题">
+            <svg><use href="#copy" /></svg>
+          </button>
+        </div>
+      </div>
+      <section id="keys" class="wrap section" hidden>
+        <div class="split">
+          <div>
+            <div class="micro">ACCESS KEYS</div>
+            <h2>我的密钥</h2>
+            <p>
+              每个应用单独创建一把，最多 5 把。<br />有效期 90 天，可随时撤销。
+            </p>
+            <a href="/signout-with-chatgpt?return_to=%2F" target="_top"
+              >退出登录</a
+            >
+          </div>
+          <div>
+            <button class="primary" id="issue">
+              <svg><use href="#key" /></svg>创建新密钥
+            </button>
+            <p id="keyStatus" role="status"></p>
+            <div id="keylist"></div>
+          </div>
+        </div>
+      </section>
+      <section id="start" class="section wrap split">
+        <div>
+          <div class="micro">QUICKSTART</div>
+          <h2>连接你的 Agent</h2>
+          <p>
+            选择 Streamable HTTP，填入服务地址。<br />将个人密钥放入 Bearer
+            Token 字段。
+          </p>
+          <a
+            class="keylink"
+            href="/signin-with-chatgpt?return_to=%2F%23keys"
+            target="_top"
+            ><span>登录并获取密钥</span></a
+          >
+        </div>
+        <div class="snippet">
+          <div class="tabs">
+            <button aria-pressed="true" data-format="url">服务地址</button
+            ><button data-format="json" aria-pressed="false">JSON</button
+            ><button data-format="codex" aria-pressed="false">Codex</button
+            ><button data-copy="config" aria-label="复制配置">
+              <svg><use href="#copy" /></svg> 复制
+            </button>
+          </div>
+          <pre id="config"></pre>
+          <div class="note" id="note"></div>
+        </div>
+      </section>
+      <section class="section wrap split" id="catalog">
+        <div>
+          <div class="micro">TOOL DIRECTORY</div>
+          <h2>11 个只读工具</h2>
+          <p>展开查看每个工具的名称和用途。</p>
+        </div>
+        <div id="tools"></div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><svg><use href="#mark" /></svg>TickerLight</a
+        >
+        <p>公开数据可能延迟，仅供研究。请勿提交账户信息。</p>
+        <a
+          href="https://github.com/JimmyWangJimmy/tickerlight/blob/main/docs/remote.md"
+          >技术文档 <svg><use href="#north" /></svg
+        ></a>
+      </div>
+    </footer>
+    <dialog id="secret">
+      <h2>保存访问密钥</h2>
+      <p>
+        完整密钥只显示这一次。请存入密码管理器，别发到聊天或提交到代码仓库。
+      </p>
+      <div class="secretbox">
+        <input
+          readonly
+          type="password"
+          autocomplete="off"
+          aria-label="新密钥"
+          id="value"
+        /><button id="show">显示</button>
+      </div>
+      <p id="proof" role="status"></p>
+      <div class="actions">
+        <button class="primary" data-copy="value">
+          <svg><use href="#copy" /></svg>复制密钥</button
+        ><button id="close">已保存，关闭</button>
+      </div>
+    </dialog>
+    <dialog id="remove">
+      <h2>撤销这把密钥？</h2>
+      <p>使用它的客户端将无法继续调用。此操作不可撤销。</p>
+      <div class="actions">
+        <button class="primary" id="revoke">确认撤销</button
+        ><button id="cancel">取消</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
