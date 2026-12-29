@@ -166,6 +166,36 @@ def trade(fetch, start, iso, twurl):
         if t >= start:
             rows["X"]["TW"][t] = round(float(row[2]) * 1e6)
             rows["M"]["TW"][t] = round(float(row[3]) * 1e6)
+    table = json.loads(
+        fetch(
+            "https://www.censtatd.gov.hk/api/get.php?id=410-50001&lang=en&full_series=1"
+        )
+    )
+    fx = json.loads(
+        fetch(
+            "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-periodaverage?pagesize=100"
+        )
+    )
+    rates = {
+        r["end_of_month"]: float(r["usd"]) for r in fx["result"]["records"] if r["usd"]
+    }
+    for r in table["dataSet"]:
+        if (
+            r["freq"] != "M"
+            or r["svDesc"] != "HK$ million"
+            or r["sv"] not in ("VAL_IM", "VAL_TX")
+        ):
+            continue
+        period = str(r["period"])
+        t = period[:4] + "-" + period[4:]
+        if t >= start and t in rates:
+            if not 7 < rates[t] < 9:
+                raise ValueError("FX dimensions")
+            rows["X" if r["sv"] == "VAL_TX" else "M"]["HK"][t] = round(
+                float(r["figure"]) * 1e6 / rates[t]
+            )
+    if len(rows["X"]["HK"]) < 18:
+        raise ValueError("Hong Kong trade coverage")
     for c, values in rows["X"].items():
         for t, x in values.items():
             if t in rows["M"].get(c, {}):

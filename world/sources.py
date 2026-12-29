@@ -249,7 +249,7 @@ def normalize(key, data):
     monthly = catalog[key][3] == "M"
     times = sorted({t for series in data.values() for t in series})
     kind = catalog[key][-1]
-    required_size = {"twse": (700, 12), "pink": (3, 20), "psd": (3, 5)}.get(
+    required_size = {"twse": (700, 2), "pink": (3, 20), "psd": (3, 5)}.get(
         kind, (10, 18 if monthly else 5)
     )
     if len(data) < required_size[0] or len(times) < required_size[1]:
@@ -269,6 +269,8 @@ def normalize(key, data):
         ]
     else:
         times = [str(y) for y in range(int(times[0]), int(times[-1]) + 1)]
+    if kind == "twse" and len(times) < 13:
+        raise ValueError("incomplete year comparison")
     for t in times:
         if datetime.strptime(t, "%Y-%m" if monthly else "%Y").date() > TODAY:
             raise ValueError("future observation")
@@ -280,7 +282,7 @@ def normalize(key, data):
         "twse": "TWSE data.gov.tw 18420 Open Government Data License v1",
         "psd": "USDA FAS Production Supply and Distribution including estimates",
         "pink": "World Bank Commodity Price Data (Pink Sheet)",
-        "oecd": "OECD International Merchandise Trade DSD_IMTS and TW Ministry of Finance 8378 (Open Government Data License v1)",
+        "oecd": "OECD International Merchandise Trade DSD_IMTS, HK C&SD and HKMA (Government of HKSAR, DATA.GOV.HK), TW Ministry of Finance 8378 (Open Government Data License v1)",
         "wdi": "World Bank WDI " + catalog[key][4] + " CC BY 4.0",
         "ember": "Ember Monthly Electricity Data CC BY 4.0",
     }.get(
