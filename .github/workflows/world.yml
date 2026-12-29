@@ -26,7 +26,7 @@ jobs:
             mkdir previous
             git archive FETCH_HEAD | tar -x -C previous
           fi
-      - run: python3 -m pip install pycountry==24.6.1
+      - run: python3 -m pip install pycountry==24.6.1 openpyxl==3.1.5
       - name: Validate dimensions and retain failed sources
         run: |
           python3 -m unittest discover -s world

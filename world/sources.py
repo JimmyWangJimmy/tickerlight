@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+import atlas
 import pycountry
 
 TODAY = datetime.now(UTC).date()
@@ -103,7 +104,14 @@ for code, label in POWER.items():
     catalog[code.lower().replace(" ", "_")] = ["电力", label, "TWh", "M", code, "ember"]
 
 
+catalog.update(atlas.DEFS)
+
+
 def fetch(url):
+    return binary(url).decode("utf-8-sig")
+
+
+def binary(url):
     for attempt in range(3):
         try:
             with urlopen(
@@ -121,7 +129,7 @@ def fetch(url):
                     gzip.decompress(data)
                     if r.headers.get("Content-Encoding") == "gzip"
                     else data
-                ).decode("utf-8-sig")
+                )
         except Exception:
             if attempt == 2:
                 raise
@@ -240,7 +248,11 @@ def wdi(key):
 def normalize(key, data):
     monthly = catalog[key][3] == "M"
     times = sorted({t for series in data.values() for t in series})
-    if len(data) < 10 or len(times) < (18 if monthly else 5):
+    kind = catalog[key][-1]
+    required_size = {"twse": (700, 12), "pink": (3, 20), "psd": (3, 5)}.get(
+        kind, (10, 18 if monthly else 5)
+    )
+    if len(data) < required_size[0] or len(times) < required_size[1]:
         raise ValueError("insufficient coverage")
     if key in ("hs8542_in", "hs8542_out", "ports", "imports", "exports", "demand"):
         required = {"CN", "US", "JP", "KR", "TW", "HK"}
@@ -265,6 +277,10 @@ def normalize(key, data):
             raise ValueError("bad value")
     kind = catalog[key][-1]
     attribution = {
+        "twse": "TWSE data.gov.tw 18420 Open Government Data License v1",
+        "psd": "USDA FAS Production Supply and Distribution including estimates",
+        "pink": "World Bank Commodity Price Data (Pink Sheet)",
+        "oecd": "OECD International Merchandise Trade DSD_IMTS and TW Ministry of Finance 8378 (Open Government Data License v1)",
         "wdi": "World Bank WDI " + catalog[key][4] + " CC BY 4.0",
         "ember": "Ember Monthly Electricity Data CC BY 4.0",
     }.get(
@@ -295,9 +311,11 @@ def collect(job):
     fn, arg = job
     out = {}
     try:
-        for key, data in fn(*arg):
+        for key, data, *labels in fn(*arg):
             try:
                 out[key] = normalize(key, data)
+                if labels:
+                    out[key]["labels"] = labels[0]
             except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
                 print(key, e, flush=True)
     except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
@@ -308,7 +326,14 @@ def collect(job):
 def main():
     codes = [k for ps in PRODUCTS.values() for k in ps]
     jobs = (
-        [(power, ())]
+        [
+            (power, ()),
+            (atlas.trade, (fetch, START, ISO, TRADE)),
+            (atlas.prices, (fetch, binary, START)),
+            (atlas.firms, (fetch,)),
+            (atlas.balances, (binary, "grains_pulses", TODAY.year - 12)),
+            (atlas.balances, (binary, "oilseeds", TODAY.year - 12)),
+        ]
         + [(eu, (codes[i : i + 4],)) for i in range(0, len(codes), 4)]
         + [(wdi, (k,)) for k in WDI]
     )
@@ -329,6 +354,20 @@ def main():
         path = Path("previous", key + ".json")
         old = json.loads(path.read_text()) if path.exists() else None
         item = all_data.get(key)
+        if item and old and catalog[key][-1] == "twse":
+            # Preserve prior actual monthly releases. Source revisions win.
+            dates = sorted(set(old["periods"]) | set(item["periods"]))[-36:]
+            for c, vals in item["rows"].items():
+                series = dict(zip(old["periods"], old["rows"].get(c, []), strict=False))
+                series.update(
+                    {
+                        t: v
+                        for t, v in zip(item["periods"], vals, strict=True)
+                        if v is not None
+                    }
+                )
+                item["rows"][c] = [series.get(t) for t in dates]
+            item["periods"] = dates
         if not item or (
             old
             and (
