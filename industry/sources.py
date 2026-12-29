@@ -124,19 +124,28 @@ def hk(raw, key):
     return dict(sorted(rows.items())[-36:])
 
 
-def chip_book(raw):
+def chip_book(raw, year):
     from openpyxl import load_workbook
 
     book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
     rows = {}
     try:
         data = iter(book["実数表"].values)
-        next(data)
-        dates = [str(d) for d in next(data)[8:20]]
-        if len(dates) != 12 or any(
-            d != dates[0][:4] + f"{i:02}" for i, d in enumerate(dates, 1)
-        ):
-            raise ValueError("Unexpected time axis")
+        codes, labels = next(data), next(data)
+        print(year, list(labels[:25]), list(codes[8:23]), flush=True)
+        positions = {}
+        for month in range(1, 13):
+            date = year + f"{month:02}"
+            hits = [i for i, c in enumerate(labels) if str(c).strip() == date]
+            if not hits:
+                hits = [
+                    i
+                    for i, c in enumerate(codes)
+                    if str(c).strip() == year + f"00{month:02}{month:02}"
+                ]
+            if len(hits) != 1:
+                raise ValueError(f"Unexpected time axis {date}")
+            positions[date] = hits[0]
         for row in data:
             if str(row[0]) != "2360" or row[1] not in CHIPS or row[2] not in ("E", "G"):
                 continue
@@ -147,7 +156,8 @@ def chip_book(raw):
                 or row[6] != {"E": "販売数量", "G": "出荷その他数量"}[row[2]]
             ):
                 raise ValueError(f"Changed item {field}")
-            for date, n in zip(dates, row[8:20], strict=True):
+            for date, pos in positions.items():
+                n = row[pos]
                 if n is not None:
                     put(
                         rows,
@@ -205,7 +215,7 @@ def japan():
     files = []
     for y in sorted(books, reverse=True)[:3]:
         file_id, month = books[y]
-        data = chip_book(download(JP_FILE + file_id))
+        data = chip_book(download(JP_FILE + file_id), y)
         if max(data) != f"{y}-{month:02}":
             raise ValueError("Unexpected workbook period")
         rows.update(data)

@@ -2,7 +2,7 @@ name: Industry data
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, industry-validation]
     paths: ['industry/**', '.github/workflows/industry.yml']
 permissions:
   contents: read
