@@ -287,3 +287,45 @@ def prices(fetch, binary, start):
                 ):
                     out[code][t] = r[col]
         yield "price_" + key, out, {k: v[1] for k, v in items.items()}
+
+
+M3_INDUSTRIES = {
+    "ELECTRONICS": ("A34S", "计算机与电子产品"),
+    "MACHINERY": ("A33S", "机械设备"),
+    "ELECTRICAL": ("A35S", "电气设备与家电"),
+    "TRANSPORT": ("A36S", "运输设备"),
+}
+M3_METRICS = {
+    "shipments": ("VS", "制造业出货额"),
+    "new_orders": ("NO", "新增订单"),
+    "backlog": ("UO", "未交付订单"),
+    "inventory": ("TI", "库存总额"),
+}
+for key, (tag, title) in M3_METRICS.items():
+    DEFS["us_" + key] = ["美国制造业", title, "USD", "M", tag, "census"]
+
+
+def manufacturing(fetch, start):
+    for key, (tag, _) in M3_METRICS.items():
+        columns = {v[0] + tag: k for k, v in M3_INDUSTRIES.items()}
+        rows = csv.DictReader(
+            io.StringIO(
+                fetch(
+                    "https://fred.stlouisfed.org/graph/fredgraph.csv?id="
+                    + ",".join(columns)
+                )
+            )
+        )
+        if set(rows.fieldnames or []) != {"observation_date", *columns}:
+            raise ValueError("M3 columns")
+        data = defaultdict(dict)
+        for row in rows:
+            t = row["observation_date"]
+            if not re.fullmatch(r"\d{4}-\d{2}-01", t):
+                raise ValueError("M3 date")
+            if t[:7] < start:
+                continue
+            for col, industry in columns.items():
+                if row[col] not in ("", "."):
+                    data[industry][t[:7]] = round(float(row[col]) * 1e6)
+        yield "us_" + key, data, {k: v[1] for k, v in M3_INDUSTRIES.items()}

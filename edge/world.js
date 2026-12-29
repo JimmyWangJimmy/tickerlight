@@ -5,6 +5,7 @@ function worldMetric(metric) {
     in: "欧盟 27 国自各地进口",
     out: "欧盟 27 国向各地出口",
     ember: "各地电力月表",
+    census: "美国制造业月报 · 季调美元",
     psd: "USDA 各地市场年度（含估计及预测）",
     pink: "世界银行月度基准价",
     twse: "台湾上市公司披露",
@@ -20,13 +21,26 @@ function worldList() {
     notes: [
       "Use ISO-2 codes. The universe is a union. Availability varies by period and metric.",
       "HS _in = EU27 imports from partner, _out = EU27 exports to partner, including intra-EU trade. Do not add overlapping headings. Values are not unit shipments.",
-      "For tw_sales and tw_ytd use TWSE IDs such as 2330, 2454. Search by name. price_oil: BRENT, WTI, DUBAI. price_gas: USGAS, EUGAS, JPLNG. price_metals: COPPER ALUMINUM TIN ZINC NICKEL LEAD. price_grain: CORN SOY WHEAT RICE MEAL. Other metrics use ISO-2. Agricultural years are marketing years including estimates.",
+      "For tw_sales and tw_ytd use TWSE IDs such as 2330, 2454. Search by name. price_oil: BRENT, WTI, DUBAI. price_gas: USGAS, EUGAS, JPLNG. price_metals: COPPER ALUMINUM TIN ZINC NICKEL LEAD. price_grain: CORN SOY WHEAT RICE MEAL. US M3 us_shipments, us_new_orders, us_backlog and us_inventory: ELECTRONICS, MACHINERY, ELECTRICAL, TRANSPORT. Other metrics use ISO-2. Agricultural years are marketing years including estimates.",
       "Yearly WDI imports/exports cover all partners. TW trade and port totals use 12 local monthly releases. Electricity demand is distinct from final use.",
     ],
   };
 }
 function worldCredits(metric) {
   const [, , , , code, kind] = worldIndex.catalog[metric];
+  if (kind === "census")
+    return {
+      source:
+        "U.S. Census Bureau · Manufacturers’ Shipments, Inventories, and Orders (M3), retrieved from FRED, Federal Reserve Bank of St. Louis · " +
+        ["A34S", "A33S", "A35S", "A36S"].map((x) => x + code).join(", "),
+      source_urls: [
+        "https://www.census.gov/manufacturing/m3/historical/timeseries.html",
+        ...["A34S", "A33S", "A35S", "A36S"].map(
+          (x) => "https://fred.stlouisfed.org/series/" + x + code,
+        ),
+      ],
+      note: "美国行业汇总，按季节调整，原表百万美元换算为美元。计算机与电子产品新增订单不含半导体订单。库存与未交付订单是期末存量，出货和新增订单是当月流量。",
+    };
   if (kind === "psd")
     return {
       source:
@@ -132,7 +146,7 @@ function worldIssue(a) {
   if (
     new Set(a.markets).size !== a.markets.length ||
     a.markets.some((c) =>
-      /^(tw_|price_)/.test(a.metric)
+      /^(tw_|price_|us_)/.test(a.metric)
         ? !/^[A-Z0-9]{2,12}$/.test(c)
         : !worldIndex.markets.includes(c),
     )
@@ -193,12 +207,12 @@ function validWorld(data, metric) {
     rows.length >=
       (metric.startsWith("tw_")
         ? 700
-        : ["pink", "psd"].includes(worldIndex.catalog[metric][5])
+        : ["pink", "census", "psd"].includes(worldIndex.catalog[metric][5])
           ? 3
           : 10) &&
     rows.every(
       ([c, a]) =>
-        (/^(tw_|price_)/.test(metric)
+        (/^(tw_|price_|us_)/.test(metric)
           ? (metric.startsWith("tw_") ? /^\d{4,6}$/ : /^[A-Z]{2,12}$/).test(
               c,
             ) &&
@@ -287,7 +301,8 @@ function defaultsFor(metric, data) {
     return ["2330", "2454", "2317", "2303", "3711", "2382"].filter(
       (c) => data.rows[c],
     );
-  if (metric.startsWith("price_")) return Object.keys(data.rows);
+  if (metric.startsWith("price_") || metric.startsWith("us_"))
+    return Object.keys(data.rows);
   if (worldIndex.catalog[metric][5] === "psd")
     return ["CN", "US", "IN", "BR", "AR", "JP"].filter((c) => data.rows[c]);
   return ["CN", "US", "KR", "TW", "JP", "HK"];
@@ -385,6 +400,7 @@ async function documentTool(name, a, db) {
         m.code,
         m.scope,
         {
+          census: "manufacturing electronics machinery US",
           psd: "inventory stocks supply demand 农业",
           pink: "prices commodity",
           twse: "revenue sales",

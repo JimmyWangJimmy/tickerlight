@@ -840,7 +840,7 @@ test("world catalog and all bundled series can be read without network", async (
     throw Error("offline");
   });
   const items = await (await worldQuery("", db)).json();
-  assert.equal(items.metrics.length, 141);
+  assert.equal(items.metrics.length, 145);
   for (const m of items.metrics) {
     const page = await (await worldQuery("/" + m.metric, db)).json();
     assert.equal(page.delivery, "bundled");
@@ -887,7 +887,7 @@ test("cross-market MCP, direction, latest shared period, replay, missing and inv
     return Response.json(worldFixture[metric]);
   });
   const catalog = (await tool("world_catalog", {})).structuredContent.data;
-  assert.equal(catalog.metrics.length, 141);
+  assert.equal(catalog.metrics.length, 145);
   const q = (await tool("compare_markets", {})).structuredContent;
   assert.equal(q.data.delivery, "published");
   assert.equal(q.data.indicator.code, "8542");
@@ -965,6 +965,7 @@ test("statistical search and citation fetch respect metrics and issuer identifie
   for (const [metric, markets] of [
     ["reported_exports", ["CN", "HK", "US", "JP", "KR", "TW"]],
     ["tw_sales", ["2330", "2454"]],
+    ["us_inventory", ["ELECTRONICS", "MACHINERY"]],
     ["corn_stocks", ["US", "CN"]],
     ["price_oil", ["BRENT", "WTI"]],
   ]) {

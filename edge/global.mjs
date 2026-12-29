@@ -274,7 +274,9 @@ async function load(k) {
     $("search").placeholder = k.startsWith("tw_")
       ? "输入公司代码或简称"
       : raw.labels
-        ? "搜索价格基准"
+        ? k.startsWith("us_")
+          ? "搜索制造业行业"
+          : "搜索价格基准"
         : "输入名称或两位代码";
     $("reset").textContent = "恢复默认";
     $("leaders").hidden = !!raw.labels && !k.startsWith("tw_");
@@ -286,7 +288,9 @@ async function load(k) {
       (k.startsWith("tw_")
         ? " 家公司  ·  "
         : raw.labels
-          ? " 项基准  ·  "
+          ? k.startsWith("us_")
+            ? " 个行业  ·  "
+            : " 项基准  ·  "
           : " 地有记录  ·  ") +
       (annual ? "年度" : "月度") +
       "  /  " +
@@ -398,15 +402,23 @@ function render() {
     ...raw.source_urls.map((u, i) => {
       const a = node(
         "a",
-        [
-          "原始数据 ↗　",
-          "使用条款 ↗　",
-          "台湾地区原表 ↗　",
-          "开放条款 ↗　",
-          "香港原表 ↗　",
-          "香港条款 ↗　",
-          "月均汇率 ↗",
-        ][i],
+        key.startsWith("us_")
+          ? [
+              "美国普查局 ↗　",
+              "电子 ↗　",
+              "机械 ↗　",
+              "电气 ↗　",
+              "运输 ↗",
+            ][i]
+          : [
+              "原始数据 ↗　",
+              "使用条款 ↗　",
+              "台湾地区原表 ↗　",
+              "开放条款 ↗　",
+              "香港原表 ↗　",
+              "香港条款 ↗　",
+              "月均汇率 ↗",
+            ][i],
       );
       a.href = u;
       return a;
@@ -711,7 +723,13 @@ $("copy").onclick = async () => {
 };
 try {
   list = await get("");
-  const priority = ["自主申报贸易", "企业经营", "供需与库存", "商品价格"];
+  const priority = [
+    "自主申报贸易",
+    "企业经营",
+    "美国制造业",
+    "供需与库存",
+    "商品价格",
+  ];
   list.metrics.sort(
     (a, b) =>
       (priority.includes(a.group) ? priority.indexOf(a.group) : 9) -

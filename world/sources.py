@@ -249,9 +249,12 @@ def normalize(key, data):
     monthly = catalog[key][3] == "M"
     times = sorted({t for series in data.values() for t in series})
     kind = catalog[key][-1]
-    required_size = {"twse": (700, 2), "pink": (3, 20), "psd": (3, 5)}.get(
-        kind, (10, 18 if monthly else 5)
-    )
+    required_size = {
+        "census": (4, 18),
+        "twse": (700, 2),
+        "pink": (3, 20),
+        "psd": (3, 5),
+    }.get(kind, (10, 18 if monthly else 5))
     if len(data) < required_size[0] or len(times) < required_size[1]:
         raise ValueError("insufficient coverage")
     if key in ("hs8542_in", "hs8542_out", "ports", "imports", "exports", "demand"):
@@ -279,6 +282,8 @@ def normalize(key, data):
             raise ValueError("bad value")
     kind = catalog[key][-1]
     attribution = {
+        "census": "U.S. Census Bureau, M3, seasonally adjusted, retrieved from FRED, Federal Reserve Bank of St. Louis, series A34S/A33S/A35S/A36S"
+        + catalog[key][4],
         "twse": "TWSE data.gov.tw 18420 Open Government Data License v1",
         "psd": "USDA FAS Production Supply and Distribution including estimates",
         "pink": "World Bank Commodity Price Data (Pink Sheet)",
@@ -332,6 +337,7 @@ def main():
             (power, ()),
             (atlas.trade, (fetch, START, ISO, TRADE)),
             (atlas.prices, (fetch, binary, START)),
+            (atlas.manufacturing, (fetch, START)),
             (atlas.firms, (fetch,)),
             (atlas.balances, (binary, "grains_pulses", TODAY.year - 12)),
             (atlas.balances, (binary, "oilseeds", TODAY.year - 12)),
