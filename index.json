@@ -1127,6 +1127,38 @@
       "M",
       "grain",
       "pink"
+    ],
+    "us_shipments": [
+      "美国制造业",
+      "制造业出货额",
+      "USD",
+      "M",
+      "VS",
+      "census"
+    ],
+    "us_new_orders": [
+      "美国制造业",
+      "新增订单",
+      "USD",
+      "M",
+      "NO",
+      "census"
+    ],
+    "us_backlog": [
+      "美国制造业",
+      "未交付订单",
+      "USD",
+      "M",
+      "UO",
+      "census"
+    ],
+    "us_inventory": [
+      "美国制造业",
+      "库存总额",
+      "USD",
+      "M",
+      "TI",
+      "census"
     ]
   },
   "markets": [
