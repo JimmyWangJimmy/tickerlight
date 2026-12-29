@@ -60,7 +60,9 @@ jobs:
             git fetch --depth=1 origin "$branch"
             parents=(-p FETCH_HEAD)
           fi
-          python3 -c 'import json,glob,ast,pathlib; assert len(glob.glob("report/*.json")) > 80'
+          for key in $(jq -r ".catalog | keys[]" report/index.json); do
+            test -s "report/$key.json"
+          done
           tree=$(for file in report/*.json; do
             printf '100644 blob %s\t%s\n' "$(git hash-object -w "$file")" "${file##*/}"
           done | git mktree)

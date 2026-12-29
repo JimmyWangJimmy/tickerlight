@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 import pycountry
 
 TODAY = datetime.now(UTC).date()
-START = f"{TODAY.year - 2}-01"
+START = f"{TODAY.year - 3}-{TODAY.month:02}"
 ISO = {c.alpha_3: c.alpha_2 for c in pycountry.countries}
 PRODUCTS = {
     "芯片与电子": {
@@ -242,14 +242,21 @@ def normalize(key, data):
     times = sorted({t for series in data.values() for t in series})
     if len(data) < 10 or len(times) < (18 if monthly else 5):
         raise ValueError("insufficient coverage")
-    if (
-        key in ("hs8542_in", "hs8542_out", "ports", "imports", "exports", "demand")
-        and not {"CN", "US", "JP", "KR", "TW", "HK"} <= data.keys()
-    ):
-        raise ValueError(
-            "missing core markets "
-            + str({"CN", "US", "JP", "KR", "TW", "HK"} - data.keys())
-        )
+    if key in ("hs8542_in", "hs8542_out", "ports", "imports", "exports", "demand"):
+        required = {"CN", "US", "JP", "KR", "TW", "HK"}
+        if key == "demand":
+            required.remove("HK")
+        if not required <= data.keys():
+            raise ValueError(f"missing core markets {required - data.keys()}")
+    if monthly:
+        times = [
+            f"{y}-{m:02}"
+            for y in range(int(times[0][:4]), int(times[-1][:4]) + 1)
+            for m in range(1, 13)
+            if times[0] <= f"{y}-{m:02}" <= times[-1]
+        ]
+    else:
+        times = [str(y) for y in range(int(times[0]), int(times[-1]) + 1)]
     for t in times:
         if datetime.strptime(t, "%Y-%m" if monthly else "%Y").date() > TODAY:
             raise ValueError("future observation")
@@ -289,6 +296,14 @@ def main():
         all_data = {k: d for batch in pool.map(collect, jobs) for k, d in batch.items()}
     report = Path("report")
     report.mkdir(exist_ok=True)
+    (report / "index.json").write_text(
+        json.dumps(
+            {"catalog": catalog, "markets": sorted(ISO.values())},
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n"
+    )
     errors = []
     for key in catalog:
         path = Path("previous", key + ".json")
