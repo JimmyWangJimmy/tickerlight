@@ -55,7 +55,9 @@ async function issue(user) {
       response_type: "code",
     });
   assert.equal((await send(path)).status, 303);
-  const html = await (await send(path, null, user)).text();
+  const consent = await send(path, null, user);
+  assert.equal(consent.headers.get("Referrer-Policy"), "strict-origin");
+  const html = await consent.text();
   const nonce = html.match(/value="([a-f0-9]{64})"/)[1];
   assert.equal(
     (

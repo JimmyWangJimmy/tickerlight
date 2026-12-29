@@ -97,6 +97,8 @@ function oauthPage(content) {
     {
       headers: {
         ...noStore,
+        // Form submissions need an Origin. Never include authorization parameters in Referer.
+        "Referrer-Policy": "strict-origin",
         "Content-Type": "text/html; charset=utf-8",
         "Content-Security-Policy":
           "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'",
