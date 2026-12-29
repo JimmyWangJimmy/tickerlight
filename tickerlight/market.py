@@ -148,10 +148,11 @@ def quotes(codes):
     return decode(fetch("https://qt.gtimg.cn/q=" + ",".join(map(symbol, codes))), codes)
 
 
-def minutes(q):
+def minutes(q, *, reader=None, us_session=False):
     c = symbol(q["code"])
+    endpoint = "UsMinute" if us_session and c.startswith("us") else "minute"
     data = json.loads(
-        fetch("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + c)
+        (reader or fetch)(f"https://web.ifzq.gtimg.cn/appstock/app/{endpoint}/query?code=" + c)
     )
     source = data["data"][c]["data"]
     day = local(c, q["ts"])

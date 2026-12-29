@@ -18,17 +18,18 @@ def world():
     return market.decode(raw, INDICES)
 
 
-def bars(code, count=150):
+def bars(code, count=150, *, reader=None):
+    read = reader or market.fetch
     code = market.symbol(code)
     if code.startswith("us"):
-        quote = market.fetch("https://qt.gtimg.cn/q=" + code).decode(
+        quote = read("https://qt.gtimg.cn/q=" + code).decode(
             "gb18030", "replace"
         )
         venue = quote.split("~")[2]
         if not re.fullmatch(re.escape(code[2:]) + r"\.[A-Z]{1,4}", venue):
             raise ValueError("未知挂牌市场")
         code = "us" + venue
-    raw = market.fetch(
+    raw = read(
         "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param="
         + code
         + f",day,,,{count},qfq"

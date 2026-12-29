@@ -24,3 +24,7 @@ output/
 models/
 
 node_modules/
+
+build/
+dist/
+*.egg-info/

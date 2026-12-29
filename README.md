@@ -1,5 +1,15 @@
 # TickerLight OS · 掌上投资终端
 
+## 让 Agent 直接查行情和做研究
+
+**[TickerLight MCP](docs/mcp.md)** 提供 11 个只读工具。复制[客户端配置](examples/mcp.json)即可接入。无需运行网页、接掌机或配置模型。默认用公开行情，可选本机 OpenD。安装 uv 和 Git 后，用一条命令验证研究、反证和复算。
+
+```sh
+uvx --python 3.12 --from git+https://github.com/JimmyWangJimmy/tickerlight.git@main tickerlight-mcp --check
+```
+
+## 今日研究
+
 **今天，自选里哪件事值得再看一眼？**
 
 打开[今日研究](http://127.0.0.1:8781/terminal#today)，先看变化，再看哪里说不通。图里的合成样本涨了 2.93%，但近 5 分钟均量只有此前 20 分钟的 56%。点「研究依据」核对时间、公式和对照标的，追问「有什么反证」，或把摘要送到掌机。

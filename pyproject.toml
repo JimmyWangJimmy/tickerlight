@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77,<85"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tickerlight-mcp"
+version = "1.0.0"
+description = "Read-only market evidence and reproducible research over MCP stdio"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+  "mcp==1.30.0", "pydantic>=2.11,<3", "sse-starlette==4.0.1",
+  "defusedxml==0.7.1"
+]
+
+[project.urls]
+Repository = "https://github.com/JimmyWangJimmy/tickerlight"
+
+[project.scripts]
+tickerlight-mcp = "tickerlight.mcp_server:main"
+
+[tool.setuptools]
+packages = ["tickerlight"]
+include-package-data = false
