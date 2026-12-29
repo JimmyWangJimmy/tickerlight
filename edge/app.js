@@ -3,9 +3,9 @@ const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 const endpoint = location.origin + "/api/mcp";
 const prompts = [
-  "比较 QQQ 和 SPY 最近 30 分钟的表现，找出能推翻结论的证据。",
-  "腾讯控股最近的财报有哪些变化？结合公告，列出还需要核实的问题。",
-  "比较贵州茅台和五粮液的日线走势，标出数据缺口和复权口径。",
+  "比较 NVDA、AMD 和 MSFT 的 20 日动量与波动率，哪只股票的排名变化最大？",
+  "腾讯最近一周的英文维基浏览量有何变化？对照公司公告，区分事实与猜测。",
+  "贵州茅台最近五个披露日的融资净买入额，与同期股价方向一致吗？",
 ];
 const canvas = $("#wave"),
   ctx = canvas.getContext("2d");
@@ -187,6 +187,16 @@ for (const [title, items] of [
     ],
   ],
   [
+    "因子与另类数据",
+    [
+      ["factor_profile", "七项量价因子，支持同市场基准"],
+      ["factor_screen", "对齐交易日期后对 2–6 个标的排名"],
+      ["attention_trend", "公司英文维基词条浏览量"],
+      ["developer_activity", "npm 软件包每日下载量"],
+      ["margin_activity", "A 股融资余额、净买入与融券卖出量"],
+    ],
+  ],
+  [
     "研究与复算",
     [
       ["compare_performance", "比较同一交易窗口的相对表现"],
@@ -264,6 +274,8 @@ async function refresh() {
     (link.querySelector("span") || link).textContent = "管理密钥";
   }
   $("#keys").hidden = false;
+  $("#lablogin").hidden = true;
+  $("#analyze").hidden = false;
   $("#keylist").replaceChildren();
   $("#issue").disabled = keys.length >= 5;
   statusLine.textContent = keys.length
@@ -370,8 +382,356 @@ $("#revoke").onclick = async () => {
 };
 refresh()
   .then(() => {
-    if (location.hash === "#keys") $("#keys").scrollIntoView();
+    if (["#keys", "#lab"].includes(location.hash))
+      $(location.hash).scrollIntoView();
   })
   .catch(() => {
     $(".account").textContent = "重新登录";
   });
+
+const studies = {
+  factor_screen: [
+    "NVDA, AMD, MSFT",
+    "输入 2–6 个同市场代码，用逗号分隔。仅在所选标的中排名，波动率从低到高，其余从高到低。",
+  ],
+  factor_profile: [
+    "NVDA, QQQ",
+    "先输入股票，再输入同市场基准（可选），如 NVDA, QQQ。以最近 61 个共同收盘日计算。",
+  ],
+  attention_trend: [
+    "HK.00700",
+    "输入已覆盖公司的证券代码，如 HK.00700、NVDA 或 SH.600519。浏览量反映关注度，不代表情绪或销量。",
+  ],
+  developer_activity: [
+    "typescript",
+    "输入 npm 非作用域包名，如 react 或 typescript。自动构建也会产生下载，不能当作用户数。",
+  ],
+  margin_activity: [
+    "SH.600519",
+    "输入沪深股票代码。融资净买入是融资买入额减去偿还额，仅覆盖融资交易。",
+  ],
+};
+const output = $("#output"),
+  labStatus = $("#labstatus"),
+  runButton = $("#analyze"),
+  subjects = $("#subjects"),
+  metric = $("#metric");
+let studyName,
+  revision = 0;
+function resetLab() {
+  revision++;
+  output.replaceChildren();
+  labStatus.textContent = "";
+  runButton.disabled = false;
+}
+function selectStudy(name) {
+  resetLab();
+  studyName = name;
+  subjects.value = studies[name][0];
+  $("#labhint").textContent = studies[name][1];
+  metric.hidden = name !== "factor_screen";
+  all("[data-lab]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.lab === name)),
+  );
+}
+all("[data-lab]").forEach(
+  (b) => (b.onclick = () => selectStudy(b.dataset.lab)),
+);
+selectStudy("factor_screen");
+subjects.oninput = resetLab;
+metric.onchange = resetLab;
+subjects.onkeydown = (e) => {
+  if (e.key === "Enter" && !runButton.hidden && !e.isComposing)
+    runButton.click();
+};
+function element(tag, text, parent = output) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+const number = (x, suffix = "") =>
+  x == null
+    ? "—"
+    : x.toLocaleString("zh-CN", { maximumFractionDigits: 2 }) + suffix;
+async function query(name, args) {
+  const v = "2026-07-28";
+  const response = await fetch("/api/lab", {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      "X-TickerLight-Action": "research",
+      "Content-Type": "application/json",
+      "MCP-Protocol-Version": v,
+      "Mcp-Method": "tools/call",
+      "Mcp-Name": name,
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name,
+        arguments: args,
+        _meta: { "io.modelcontextprotocol/protocolVersion": v },
+      },
+    }),
+  });
+  if (response.status === 401) {
+    $("#lablogin").hidden = false;
+    runButton.hidden = true;
+    throw Error("请重新登录。");
+  }
+  if (response.status === 429) throw Error("请求较多，请稍后再试。");
+  if (!response.ok) throw Error("请求未完成，请稍后再试。");
+  const packet = (await response.json()).result;
+  if (!packet || packet.isError) throw Error("请检查输入格式和代码数量。");
+  const r = packet.structuredContent;
+  if (!r.data)
+    throw Error(
+      {
+        "Choose distinct listings from one market": "请选择同市场的不同标的。",
+        "No verified company article mapping for this listing":
+          "尚未匹配该公司英文词条，请换一个代码。",
+        "Mainland exchange equities only": "此数据仅覆盖沪深 A 股。",
+        "Use one explicit exchange code per listing":
+          "请填写明确的交易所代码。",
+        "Need 61 matching prior dates on one price basis. Check availability, IPOs and suspensions.":
+          "取不到 61 个口径一致的共同日期，暂不排名。",
+        "Snapshot unavailable or expired": "快照已过期，请重新运行。",
+      }[r.summary] || "暂无可用数据，请核对代码或稍后再试。",
+    );
+  return r;
+}
+function seriesChart(series, unit) {
+  const box = element("div", "");
+  box.className = "observation-chart";
+  const vals = series.map((x) => x[1]).filter(Number.isFinite);
+  const hi = Math.max(0, ...vals),
+    lo = Math.min(0, ...vals),
+    range = hi - lo || 1;
+  const label = element("div", "");
+  function caption(d, x) {
+    label.textContent =
+      d + "　" + (x === null ? "当日缺失" : number(x) + " " + unit);
+  }
+  for (const [d, x] of series) {
+    const b = element("button", "", box);
+    b.setAttribute("aria-label", d + " " + number(x) + " " + unit);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+      r = document.createElementNS(svg.namespaceURI, "rect");
+    svg.setAttribute("viewBox", "0 0 10 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    r.setAttribute(
+      "y",
+      String(x == null ? 98 : (100 * (hi - Math.max(0, x))) / range),
+    );
+    r.setAttribute("width", "10");
+    r.setAttribute(
+      "height",
+      String(x === null ? 2 : Math.max(0.6, (Math.abs(x) / range) * 100)),
+    );
+    r.setAttribute(
+      "fill",
+      x === null ? "#67737a" : x < 0 ? "#fba38d" : "#61edcf",
+    );
+    svg.append(r);
+    b.append(svg);
+    b.onfocus = b.onmouseenter = b.onclick = () => caption(d, x);
+  }
+  caption(...series.at(-1));
+  element(
+    "small",
+    series[0][0] + " 至 " + series.at(-1)[0] + " · 点击任一柱查看数值",
+  );
+}
+function renderStudy(r) {
+  const d = r.data;
+  if (d.metric || d.observations) {
+    if (d.benchmark)
+      element(
+        "h3",
+        "相对 " +
+          d.benchmark +
+          "　β " +
+          number(d.beta_60d) +
+          "　相关系数 " +
+          number(d.correlation_60d) +
+          "　20 日超额 " +
+          number(d.excess_20d_pp, " 个百分点"),
+      );
+    const scroll = element("div", "");
+    scroll.className = "tableview";
+    const t = element("table", "", scroll),
+      tr = element("tr", "", t);
+    const options = Array.from(metric.options);
+    if (d.metric)
+      options.sort(
+        (a, b) => Number(b.value === d.metric) - Number(a.value === d.metric),
+      );
+    for (const label of ["标的", ...options.map((o) => o.text)])
+      element("th", label, tr);
+    for (const row of d.rows) {
+      const line = element("tr", "", t);
+      element(
+        "td",
+        (d.metric ? (row.rank ?? "—") + "　" : "") + row.code,
+        line,
+      );
+      for (const o of options) {
+        const cell = element(
+          "td",
+          number(row[o.value], o.value.endsWith("_pct") ? "%" : "×"),
+          line,
+        );
+        if (o.value === d.metric) {
+          cell.className = "active";
+          const peak = Math.max(
+            ...d.rows.map((x) => Math.abs(x[o.value] ?? 0)),
+          );
+          if (peak && row[o.value] !== null) {
+            const bar = element("meter", "", cell);
+            bar.min = 0;
+            bar.max = peak;
+            bar.value = Math.abs(row[o.value]);
+            bar.className = row[o.value] < 0 ? "negative" : "positive";
+            bar.setAttribute("aria-hidden", "true");
+          }
+        }
+      }
+    }
+    element(
+      "small",
+      d.start +
+        " 至 " +
+        d.through +
+        " · " +
+        d.observations +
+        " 个收盘日 · " +
+        ({
+          qfq: "前复权",
+          unadjusted: "未复权",
+          "provider OHLC (no adjusted-close substitution)":
+            "供应商收盘价，未替换为调整收盘价",
+        }[d.adjustment] || d.adjustment),
+    );
+  } else if (d.series) {
+    element(
+      "h3",
+      d.entity +
+        "　近七日 " +
+        number(d.last_7d) +
+        "　前七日 " +
+        number(d.prior_7d) +
+        "　环比 " +
+        number(d.change_pct, "%"),
+    );
+    const values = new Map(d.series);
+    seriesChart(
+      [...values.keys(), ...d.missing_dates]
+        .sort()
+        .map((date) => [date, values.get(date) ?? null]),
+      d.unit === "views" ? "次浏览" : "次下载",
+    );
+  } else {
+    element(
+      "h3",
+      d.code +
+        "　五期融资净买入 " +
+        number(d.net_5d === null ? null : d.net_5d / 10000, " 万元") +
+        "　融资余额变化 " +
+        number(d.balance_change_5d_pct, "%"),
+    );
+    seriesChart(
+      d.rows.map((row) => [row[0], row[4] === null ? null : row[4] / 10000]),
+      "万元 · 融资净买入",
+    );
+  }
+  if (r.warnings.length) {
+    const messages = {
+      "Long calendar gap. Returns use observed dates, not interpolated sessions.":
+        "部分观测间隔超过 5 个自然日，按实际记录计算，没有补点。",
+      "Large return. Check corporate actions, splits and price adjustment.":
+        "出现超过 40% 的单期变动，请核对拆股、分红和复权。",
+      "Incomplete daily series. Missing observations are not zero.":
+        "存在缺失日期，未以零填充。",
+      "Incomplete comparison or zero prior total.":
+        "周窗口不完整或前期合计为零，无法计算环比。",
+      "Insufficient return variation.": "收益变化不足，无法估计相关性。",
+      "Incomplete financing window.": "融资披露不足，部分指标不可用。",
+      "Last observation is over seven days old.": "最近一条记录已超过 7 天。",
+    };
+    element(
+      "p",
+      "数据提示　" + r.warnings.map((w) => messages[w] || w).join(" · "),
+    );
+  }
+  const refs = element("div", d.source + " · 截至 " + d.through + "　");
+  refs.className = "refs";
+  d.source_urls.forEach((url, i) => {
+    if (!url.startsWith("https://")) return;
+    const link = element("a", "原始记录 " + (i + 1), refs);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  });
+  if (r.snapshot_id) {
+    const b = element("button", "复算本次结果", refs);
+    const seq = revision;
+    b.onclick = async () => {
+      b.disabled = true;
+      b.textContent = "复算中…";
+      try {
+        const check = await query("verify_research", {
+          snapshot_id: r.snapshot_id,
+        });
+        if (seq === revision)
+          b.textContent = check.data.matched ? "✓ 复算一致" : "复算结果不一致";
+      } catch {
+        b.textContent = "无法复算，请重新运行";
+      }
+    };
+  }
+}
+runButton.onclick = async () => {
+  resetLab();
+  const seq = revision,
+    name = studyName;
+  const codes = subjects.value
+    .trim()
+    .split(/[,，\s]+/)
+    .filter(Boolean);
+  if (
+    !codes.length ||
+    codes.length >
+      (name === "factor_screen" ? 6 : name === "factor_profile" ? 2 : 1) ||
+    (name === "factor_screen" && codes.length < 2)
+  ) {
+    labStatus.textContent = "请按上方说明填写代码。";
+    return;
+  }
+  const args =
+    name === "factor_screen"
+      ? { codes, metric: metric.value }
+      : name === "factor_profile"
+        ? { code: codes[0], benchmark: codes[1] }
+        : name === "developer_activity"
+          ? { package: codes[0] }
+          : { code: codes[0] };
+  runButton.disabled = true;
+  labStatus.textContent = "正在核对数据…";
+  try {
+    const r = await query(name, args);
+    if (seq === revision) {
+      labStatus.textContent = "";
+      renderStudy(r);
+    }
+  } catch (e) {
+    if (seq === revision)
+      labStatus.textContent =
+        e instanceof TypeError ? "请求中断，请稍后再试。" : e.message;
+  } finally {
+    if (seq === revision) runButton.disabled = false;
+  }
+};

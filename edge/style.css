@@ -520,3 +520,164 @@ input {
     transition: none !important;
   }
 }
+.labtabs,
+.formrow,
+.refs {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.labtabs {
+  margin-top: 26px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mut);
+}
+.labtabs button {
+  border-bottom: 2px solid transparent;
+  padding: 8px 0;
+}
+.labtabs button[aria-pressed="true"] {
+  border-color: var(--ice);
+}
+.formrow input,
+.formrow select {
+  border: 1px solid #374750;
+  border-radius: 8px;
+  height: 52px;
+  background: #10161d;
+  padding: 0 16px;
+  color: var(--ink);
+  font-size: 16px;
+}
+#labstatus:not(:empty),
+#output:not(:empty) {
+  margin-top: 24px;
+}
+#labstatus,
+#output p {
+  color: #e5c493;
+}
+#output h3 {
+  font-size: 1.1rem;
+  line-height: 1.9;
+  font-weight: 560;
+}
+.tableview {
+  overflow: auto;
+}
+.tableview table {
+  white-space: nowrap;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font: 14px/1.5 var(--mono);
+}
+.tableview td,
+.tableview th {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 10px;
+}
+.tableview th,
+#output small,
+.refs {
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 400;
+}
+.tableview tr > :first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+}
+#output small {
+  display: block;
+  margin-top: 14px;
+}
+.refs {
+  margin-top: 18px;
+  gap: 12px;
+}
+.refs a,
+.refs button,
+.active {
+  color: var(--ice);
+}
+.refs button {
+  margin-left: auto;
+  border: 1px solid #346458;
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.observation-chart {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  margin: 22px 0 12px;
+  height: 148px;
+  border-bottom: 1px solid var(--line);
+}
+.observation-chart button {
+  flex: 1;
+  min-width: 0;
+  opacity: 0.76;
+}
+.observation-chart button:hover,
+.observation-chart button:focus {
+  opacity: 1;
+}
+.observation-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+@media (max-width: 790px) {
+  .formrow input {
+    flex-basis: 100%;
+  }
+  .formrow {
+    gap: 9px;
+  }
+  .formrow select {
+    min-width: 0;
+    flex: 1;
+  }
+  .labtabs {
+    gap: 8px 16px;
+    font-size: 14px;
+  }
+  .refs button {
+    margin-left: 0;
+  }
+  .observation-chart {
+    gap: 2px;
+  }
+  nav a:first-child {
+    display: none;
+  }
+}
+
+.active meter {
+  display: block;
+  height: 5px;
+  width: 100%;
+  margin-top: 4px;
+  appearance: none;
+  background: none;
+  border: none;
+}
+.active meter::-webkit-meter-bar {
+  background: #203037;
+  border: none;
+}
+.active meter::-webkit-meter-optimum-value {
+  background: var(--ice);
+}
+.active meter.negative::-webkit-meter-optimum-value {
+  background: #fba38d;
+}
+.active:has(.negative) {
+  color: #fba38d;
+}

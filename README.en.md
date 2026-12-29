@@ -8,7 +8,7 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[Remote config](examples/mcp-remote.json) · 11 read-only tools. Public data may be delayed.
+[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 16 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
 
 ### Optional local setup
 

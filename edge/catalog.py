@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from edge.signals import EXTRA
 from tickerlight.mcp_contract import Result
 from tickerlight.mcp_tools import TOOLS
 
@@ -19,7 +20,7 @@ catalog = [
             not in {"coverage", "resolve_symbol", "verify_research", "follow_up"},
         },
     }
-    for name, (args, data, desc) in TOOLS.items()
+    for name, (args, data, desc) in (TOOLS | EXTRA).items()
 ]
 Path(__file__).with_name("catalog.json").write_text(
     json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf8"

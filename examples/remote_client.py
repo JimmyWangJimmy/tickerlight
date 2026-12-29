@@ -25,7 +25,9 @@ async def probe(url, mode):
         ) as client,
     ):
         tools = (await client.list_tools()).tools
-        if len(tools) != 11 or not all(t.annotations.read_only_hint for t in tools):
+        if len(tools) != (16 if url.endswith("/api/mcp") else 11) or not all(
+            t.annotations.read_only_hint for t in tools
+        ):
             raise RuntimeError("Unexpected tool catalog")
         print(client.protocol_version, len(tools), "read-only tools", flush=True)
 
@@ -40,6 +42,40 @@ async def probe(url, mode):
             return data
 
         await call("coverage")
+        if url.endswith("/api/mcp"):
+            extras = {
+                "factor_profile": {"code": "NVDA", "benchmark": "QQQ"},
+                "factor_screen": {"codes": ["HK.00700", "HK.09988", "HK.01810"]},
+                "attention_trend": {"code": "HK.00700"},
+                "developer_activity": {"package": "typescript"},
+                "margin_activity": {"code": "SH.600519"},
+            }
+            if not set(extras).issubset(t.name for t in tools):
+                raise RuntimeError("Missing research tools")
+            for name, args in extras.items():
+                signal = await call(name, **args)
+                if not signal["data"] or not signal["snapshot_id"]:
+                    print(
+                        f"{name}: missing evidence; no verification possible",
+                        flush=True,
+                    )
+                    continue
+                replay = await call(
+                    "verify_research", snapshot_id=signal["snapshot_id"]
+                )
+                if (
+                    not replay["data"]
+                    or not replay["data"]["matched"]
+                    or replay["asof"] != signal["asof"]
+                ):
+                    raise RuntimeError(f"Signal replay failed for {name}")
+                print(
+                    name,
+                    signal["data"]["source"],
+                    signal["data"]["through"],
+                    "replayed",
+                    flush=True,
+                )
         for code in ("QQQ", "HK.00700", "SH.600519", "SZ.300750"):
             quote = await call("market_snapshot", code=code)
             if not quote["data"]:

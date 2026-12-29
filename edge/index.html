@@ -42,7 +42,8 @@
           ><svg><use href="#mark" /></svg>TickerLight</a
         >
         <nav>
-          <a href="#start">接入指南</a><a href="#catalog">工具目录</a
+          <a href="#lab">数据研究</a><a href="#start">接入指南</a
+          ><a href="#catalog">工具目录</a
           ><a
             href="https://github.com/JimmyWangJimmy/tickerlight"
             target="_blank"
@@ -68,7 +69,7 @@
           <h1>TickerLight<span>.</span></h1>
           <h2>让 Agent 读懂市场</h2>
           <p>
-            一条连接，研究美股、港股和 A 股。<br />查行情、读财报，用同一份数据复算每个判断。
+            一条连接，研究美股、港股和 A 股。<br />比较量价因子，跟踪市场关注度与融资变化。
           </p>
           <div class="actions">
             <a
@@ -76,7 +77,7 @@
               target="_top"
               href="/signin-with-chatgpt?return_to=%2F%23keys"
               ><svg><use href="#key" /></svg><span>获取访问密钥</span></a
-            ><a href="#start">查看接入指南 <span aria-hidden="true">↓</span></a>
+            ><a href="#lab">体验数据研究 <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="wrap caption">
@@ -96,6 +97,46 @@
           </button>
         </div>
       </div>
+      <section id="lab" class="wrap section">
+        <div class="micro">RESEARCH LAB</div>
+        <h2>用数据验证想法</h2>
+        <div class="labtabs" aria-label="选择研究视角">
+          <button data-lab="factor_screen" aria-pressed="true">因子排名</button
+          ><button data-lab="factor_profile">个股风险</button
+          ><button data-lab="attention_trend">公众关注</button
+          ><button data-lab="developer_activity">开发者活动</button
+          ><button data-lab="margin_activity">融资融券</button>
+        </div>
+        <p id="labhint"></p>
+        <div class="formrow">
+          <input
+            type="text"
+            id="subjects"
+            autocomplete="off"
+            maxlength="150"
+            aria-label="证券代码或软件包名"
+          />
+          <select id="metric" aria-label="排名因子">
+            <option value="return_20d_pct">20 日收益率</option>
+            <option value="return_5d_pct">5 日收益率</option>
+            <option value="return_60d_pct">60 日收益率</option>
+            <option value="volatility_20d_pct">20 日年化波动率</option>
+            <option value="max_drawdown_60d_pct">60 日最大回撤</option>
+            <option value="volume_ratio_5_20">5 日相对成交量</option>
+            <option value="distance_sma20_pct">20 日均线偏离</option>
+          </select>
+          <button class="primary" id="analyze" hidden>运行研究</button>
+          <a
+            class="primary"
+            href="/signin-with-chatgpt?return_to=%2F%23lab"
+            target="_top"
+            id="lablogin"
+            >登录后运行</a
+          >
+        </div>
+        <div role="status" id="labstatus"></div>
+        <div id="output"></div>
+      </section>
       <section id="keys" class="wrap section" hidden>
         <div class="split">
           <div>
@@ -148,7 +189,7 @@
       <section class="section wrap split" id="catalog">
         <div>
           <div class="micro">TOOL DIRECTORY</div>
-          <h2>11 个只读工具</h2>
+          <h2>16 个只读工具</h2>
           <p>展开查看每个工具的名称和用途。</p>
         </div>
         <div id="tools"></div>

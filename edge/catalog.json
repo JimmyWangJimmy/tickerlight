@@ -3325,5 +3325,1295 @@
       "destructiveHint": false,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "factor_profile",
+    "description": "Seven price and volume factors from 61 completed daily observations. Optional same-market benchmark adds beta, correlation and excess return. Use verify_research to replay.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "benchmark": {
+          "anyOf": [
+            {
+              "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Benchmark"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Profile",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Factors": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "start": {
+              "title": "Start",
+              "type": "string"
+            },
+            "adjustment": {
+              "title": "Adjustment",
+              "type": "string"
+            },
+            "dates": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Dates",
+              "type": "array"
+            },
+            "observations": {
+              "title": "Observations",
+              "type": "integer"
+            },
+            "rows": {
+              "items": {
+                "$ref": "#/$defs/Metrics"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "metric": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric"
+            },
+            "benchmark": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Benchmark"
+            },
+            "beta_60d": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beta 60D"
+            },
+            "correlation_60d": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Correlation 60D"
+            },
+            "excess_20d_pp": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Excess 20D Pp"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "start",
+            "adjustment",
+            "dates",
+            "observations",
+            "rows",
+            "metric",
+            "benchmark",
+            "beta_60d",
+            "correlation_60d",
+            "excess_20d_pp"
+          ],
+          "title": "Factors",
+          "type": "object"
+        },
+        "Metrics": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "return_5d_pct": {
+              "title": "Return 5D Pct",
+              "type": "number"
+            },
+            "return_20d_pct": {
+              "title": "Return 20D Pct",
+              "type": "number"
+            },
+            "return_60d_pct": {
+              "title": "Return 60D Pct",
+              "type": "number"
+            },
+            "volatility_20d_pct": {
+              "title": "Volatility 20D Pct",
+              "type": "number"
+            },
+            "max_drawdown_60d_pct": {
+              "title": "Max Drawdown 60D Pct",
+              "type": "number"
+            },
+            "volume_ratio_5_20": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Volume Ratio 5 20"
+            },
+            "distance_sma20_pct": {
+              "title": "Distance Sma20 Pct",
+              "type": "number"
+            },
+            "rank": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rank"
+            }
+          },
+          "required": [
+            "code",
+            "return_5d_pct",
+            "return_20d_pct",
+            "return_60d_pct",
+            "volatility_20d_pct",
+            "max_drawdown_60d_pct",
+            "volume_ratio_5_20",
+            "distance_sma20_pct",
+            "rank"
+          ],
+          "title": "Metrics",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Factors"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Factors]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "factor_screen",
+    "description": "Rank 2–6 distinct same-market codes on one aligned factor. Low volatility ranks ascending. No silent exclusions. Not a market percentile or investment rating.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "codes": {
+          "items": {
+            "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "title": "Codes",
+          "type": "array"
+        },
+        "metric": {
+          "default": "return_20d_pct",
+          "enum": [
+            "return_5d_pct",
+            "return_20d_pct",
+            "return_60d_pct",
+            "volatility_20d_pct",
+            "max_drawdown_60d_pct",
+            "volume_ratio_5_20",
+            "distance_sma20_pct"
+          ],
+          "title": "Metric",
+          "type": "string"
+        }
+      },
+      "required": [
+        "codes"
+      ],
+      "title": "Basket",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Factors": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "start": {
+              "title": "Start",
+              "type": "string"
+            },
+            "adjustment": {
+              "title": "Adjustment",
+              "type": "string"
+            },
+            "dates": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Dates",
+              "type": "array"
+            },
+            "observations": {
+              "title": "Observations",
+              "type": "integer"
+            },
+            "rows": {
+              "items": {
+                "$ref": "#/$defs/Metrics"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "metric": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric"
+            },
+            "benchmark": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Benchmark"
+            },
+            "beta_60d": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beta 60D"
+            },
+            "correlation_60d": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Correlation 60D"
+            },
+            "excess_20d_pp": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Excess 20D Pp"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "start",
+            "adjustment",
+            "dates",
+            "observations",
+            "rows",
+            "metric",
+            "benchmark",
+            "beta_60d",
+            "correlation_60d",
+            "excess_20d_pp"
+          ],
+          "title": "Factors",
+          "type": "object"
+        },
+        "Metrics": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "return_5d_pct": {
+              "title": "Return 5D Pct",
+              "type": "number"
+            },
+            "return_20d_pct": {
+              "title": "Return 20D Pct",
+              "type": "number"
+            },
+            "return_60d_pct": {
+              "title": "Return 60D Pct",
+              "type": "number"
+            },
+            "volatility_20d_pct": {
+              "title": "Volatility 20D Pct",
+              "type": "number"
+            },
+            "max_drawdown_60d_pct": {
+              "title": "Max Drawdown 60D Pct",
+              "type": "number"
+            },
+            "volume_ratio_5_20": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Volume Ratio 5 20"
+            },
+            "distance_sma20_pct": {
+              "title": "Distance Sma20 Pct",
+              "type": "number"
+            },
+            "rank": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rank"
+            }
+          },
+          "required": [
+            "code",
+            "return_5d_pct",
+            "return_20d_pct",
+            "return_60d_pct",
+            "volatility_20d_pct",
+            "max_drawdown_60d_pct",
+            "volume_ratio_5_20",
+            "distance_sma20_pct",
+            "rank"
+          ],
+          "title": "Metrics",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Factors"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Factors]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "attention_trend",
+    "description": "English Wikipedia company article views. Curated issuer mappings only. Last 28 UTC days through T-2. Attention is not sentiment, sales or conversion.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Symbol",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Trend": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "entity": {
+              "title": "Entity",
+              "type": "string"
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "series": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "title": "Series",
+              "type": "array"
+            },
+            "last_7d": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last 7D"
+            },
+            "prior_7d": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Prior 7D"
+            },
+            "change_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change Pct"
+            },
+            "missing_dates": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Missing Dates",
+              "type": "array"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "entity",
+            "code",
+            "unit",
+            "series",
+            "last_7d",
+            "prior_7d",
+            "change_pct",
+            "missing_dates"
+          ],
+          "title": "Trend",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trend"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Trend]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "developer_activity",
+    "description": "Daily npm registry downloads for an unscoped package such as react or typescript. CI can inflate counts. This does not measure unique developers or revenue.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "maxLength": 100,
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Package",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package"
+      ],
+      "title": "Package",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Trend": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "entity": {
+              "title": "Entity",
+              "type": "string"
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "series": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "title": "Series",
+              "type": "array"
+            },
+            "last_7d": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last 7D"
+            },
+            "prior_7d": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Prior 7D"
+            },
+            "change_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change Pct"
+            },
+            "missing_dates": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Missing Dates",
+              "type": "array"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "entity",
+            "code",
+            "unit",
+            "series",
+            "last_7d",
+            "prior_7d",
+            "change_pct",
+            "missing_dates"
+          ],
+          "title": "Trend",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trend"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Trend]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "margin_activity",
+    "description": "A-share margin financing and securities lending disclosures. Latest balance, five-observation net purchases, and lending volume. Not investor identity or institutional flow.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Symbol",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Margin": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "net_5d": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Net 5D"
+            },
+            "balance_change_5d_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Balance Change 5D Pct"
+            },
+            "columns": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Columns",
+              "type": "array"
+            },
+            "rows": {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "title": "Rows",
+              "type": "array"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "code",
+            "unit",
+            "net_5d",
+            "balance_change_5d_pct",
+            "columns",
+            "rows"
+          ],
+          "title": "Margin",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Margin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Margin]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
   }
 ]

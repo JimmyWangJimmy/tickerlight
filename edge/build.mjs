@@ -14,5 +14,7 @@ writeFileSync(
     ";\nconst tools=" +
     JSON.stringify(JSON.parse(read("catalog.json"))) +
     ";\n" +
-    ["feeds", "study", "auth", "server"].map((m) => read(m + ".js")).join("\n"),
+    ["feeds", "signals", "study", "auth", "server"]
+      .map((m) => read(m + ".js"))
+      .join("\n"),
 );

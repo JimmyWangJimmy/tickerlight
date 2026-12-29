@@ -148,11 +148,16 @@ function history(c, rows, q, limit = 48) {
   };
 }
 async function run(name, a, db, owner) {
+  if (signalNames.has(name)) return signalResult(name, a, db, owner);
   if (name === "coverage")
     return result(
       {
         markets: ["US", "HK", "SH", "SZ"],
         routing: {
+          factors:
+            "factor_profile and factor_screen · 61 prior dates on a single basis",
+          alternative:
+            "attention_trend · en.wikipedia issuer map; developer_activity · npm; margin_activity · mainland China",
           quotes: "腾讯财经",
           history: "腾讯财经 or Yahoo Finance (daily fallback)",
           financials: "东方财富",
@@ -195,6 +200,25 @@ async function run(name, a, db, owner) {
     const key = await digest([owner, a.snapshot_id]);
     const stored = await get(db, key);
     if (!stored) return result(null, "Snapshot unavailable or expired");
+    if (stored.signal) {
+      if (name !== "verify_research")
+        return result(null, "Use verify_research for a signal snapshot");
+      const recomputed = await digest([
+        stored.signal,
+        computeSignal(stored.signal),
+      ]);
+      return result(
+        {
+          matched: recomputed === stored.hash,
+          tasks: [stored.signal.name],
+          digest: recomputed,
+        },
+        "Replayed frozen inputs without fetching",
+        stored.warnings,
+        a.snapshot_id,
+        stored.ts,
+      );
+    }
     const { e, hash } = stored;
     let data;
     if (name === "price_history") {
@@ -219,6 +243,7 @@ async function run(name, a, db, owner) {
   }
   if (name === "price_history" && a.period !== "minute") {
     const data = await bars(c, a.period, a.limit);
+    delete data.url;
     return result(
       data,
       "Historical OHLCV",

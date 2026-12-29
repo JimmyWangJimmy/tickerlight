@@ -8,7 +8,9 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · 11 个只读工具。试问「比较 QQQ 和 SPY 最近共同交易时段的表现，给出反证并复算。」公开数据可能延迟。
+[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 16 个只读工具。
+
+可直接在[数据研究](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab)比较股票，或让 Agent「比较 NVDA、AMD、MSFT 的 20 日收益和波动率，再核对英伟达的关注度变化并复算」。公开数据可能延迟。
 
 ### 可选本机接入
 

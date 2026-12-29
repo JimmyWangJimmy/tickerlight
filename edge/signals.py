@@ -1,0 +1,109 @@
+"""Additional contracts for the hosted Worker. Keep the Python reference API stable."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from tickerlight.mcp_contract import Code, Empty, Symbol
+
+
+class Profile(Symbol):
+    benchmark: Code | None = None
+
+
+class Basket(Empty):
+    codes: list[Code] = Field(min_length=2, max_length=6)
+    metric: Literal[
+        "return_5d_pct",
+        "return_20d_pct",
+        "return_60d_pct",
+        "volatility_20d_pct",
+        "max_drawdown_60d_pct",
+        "volume_ratio_5_20",
+        "distance_sma20_pct",
+    ] = "return_20d_pct"
+
+
+class Package(Empty):
+    package: str = Field(max_length=100, pattern=r"^[a-z0-9][a-z0-9._-]{0,99}$")
+
+
+class Signal(BaseModel):
+    source: str
+    source_urls: list[str]
+    through: str
+    methodology: dict[str, str]
+
+
+class Metrics(BaseModel):
+    code: str
+    return_5d_pct: float
+    return_20d_pct: float
+    return_60d_pct: float
+    volatility_20d_pct: float
+    max_drawdown_60d_pct: float
+    volume_ratio_5_20: float | None
+    distance_sma20_pct: float
+    rank: int | None
+
+
+class Factors(Signal):
+    start: str
+    adjustment: str
+    dates: list[str]
+    observations: int
+    rows: list[Metrics]
+    metric: str | None
+    benchmark: str | None
+    beta_60d: float | None
+    correlation_60d: float | None
+    excess_20d_pp: float | None
+
+
+class Trend(Signal):
+    entity: str
+    code: str | None
+    unit: str
+    series: list[tuple[str, int]]
+    last_7d: int | None
+    prior_7d: int | None
+    change_pct: float | None
+    missing_dates: list[str]
+
+
+class Margin(Signal):
+    code: str
+    unit: str
+    net_5d: float | None
+    balance_change_5d_pct: float | None
+    columns: list[str]
+    rows: list[list[str | float | None]]
+
+
+EXTRA = {
+    "factor_profile": (
+        Profile,
+        Factors,
+        "Seven price and volume factors from 61 completed daily observations. Optional same-market benchmark adds beta, correlation and excess return. Use verify_research to replay.",
+    ),
+    "factor_screen": (
+        Basket,
+        Factors,
+        "Rank 2–6 distinct same-market codes on one aligned factor. Low volatility ranks ascending. No silent exclusions. Not a market percentile or investment rating.",
+    ),
+    "attention_trend": (
+        Symbol,
+        Trend,
+        "English Wikipedia company article views. Curated issuer mappings only. Last 28 UTC days through T-2. Attention is not sentiment, sales or conversion.",
+    ),
+    "developer_activity": (
+        Package,
+        Trend,
+        "Daily npm registry downloads for an unscoped package such as react or typescript. CI can inflate counts. This does not measure unique developers or revenue.",
+    ),
+    "margin_activity": (
+        Symbol,
+        Margin,
+        "A-share margin financing and securities lending disclosures. Latest balance, five-observation net purchases, and lending volume. Not investor identity or institutional flow.",
+    ),
+}

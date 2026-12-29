@@ -254,11 +254,11 @@ async function yahooBars(c, period, limit) {
     (m === "sz" && !/^[03]/.test(symbol))
   )
     throw Error("unsupported");
-  const payload = await readFeed(
+  const url =
     "https://query1.finance.yahoo.com/v8/finance/chart/" +
-      ticker +
-      "?range=1y&interval=1d",
-  );
+    ticker +
+    "?range=1y&interval=1d";
+  const payload = await readFeed(url);
   const { meta, timestamp, indicators } = payload.chart.result[0];
   if (meta.symbol !== ticker || meta.currency !== security(c).currency)
     throw Error("listing");
@@ -270,14 +270,17 @@ async function yahooBars(c, period, limit) {
     if (values.every(Number.isFinite))
       daily.push([day(t + offset(c, day(t)) * 3600), ...values]);
   }
-  return aggregate(
-    c,
-    period,
-    limit,
-    daily.slice(-250),
-    "Yahoo Finance",
-    "provider OHLC (no adjusted-close substitution)",
-  );
+  return {
+    ...aggregate(
+      c,
+      period,
+      limit,
+      daily.slice(-250),
+      "Yahoo Finance",
+      "provider OHLC (no adjusted-close substitution)",
+    ),
+    url,
+  };
 }
 async function tencentBars(c, period, limit) {
   let key = c;
@@ -286,16 +289,19 @@ async function tencentBars(c, period, limit) {
     if (!/^[A-Z]{1,5}\.[A-Z]{1,4}$/.test(venue)) throw Error("venue");
     key = "us" + venue;
   }
-  const b = (await readFeed(gt + "fqkline/get?param=" + key + ",day,,,250,qfq"))
-    .data[key];
-  return aggregate(
-    c,
-    period,
-    limit,
-    b.qfqday?.length ? b.qfqday : b.day,
-    "腾讯财经",
-    b.qfqday?.length ? "qfq" : "unadjusted",
-  );
+  const url = gt + "fqkline/get?param=" + key + ",day,,,250,qfq";
+  const b = (await readFeed(url)).data[key];
+  return {
+    ...aggregate(
+      c,
+      period,
+      limit,
+      b.qfqday?.length ? b.qfqday : b.day,
+      "腾讯财经",
+      b.qfqday?.length ? "qfq" : "unadjusted",
+    ),
+    url,
+  };
 }
 function aggregate(c, period, limit, observations, source, adjustment) {
   const rows = [];

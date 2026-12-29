@@ -64,7 +64,7 @@ const init = async () =>
 test("wire contracts and bad input", async () => {
   assert.equal((await call("server/discover")).status, 200);
   const list = (await (await call("tools/list")).json()).result.tools;
-  assert.equal(list.length, 11);
+  assert.equal(list.length, 16);
   assert.ok(list.every((t) => t.annotations.readOnlyHint && t.outputSchema));
   assert.equal(
     (await call("tools/list", {}, {}, { origin: "https://untrusted.invalid" }))
@@ -285,4 +285,238 @@ test("cap, revoke, expire and reject existing sessions", async (t) => {
   assert.equal((await call("tools/list", {}, null, headers)).status, 401);
   t.mock.method(Date, "now", () => first.expires * 1000);
   assert.equal((await call("tools/list")).status, 401);
+});
+
+function chartFixture(url, skip = false) {
+  const symbol = new URL(url).pathname.split("/").pop();
+  const timestamp = [],
+    close = [],
+    volume = [];
+  for (let i = 0; i < 62; i++) {
+    if (skip && i === 36) continue;
+    timestamp.push(Date.UTC(2026, 1, 1 + i, 17) / 1000);
+    close.push(symbol === "AAA" ? 100 + i : symbol === "BBB" ? 100 - i : 100);
+    volume.push(i >= 56 ? 200 : 100);
+  }
+  return Response.json({
+    chart: {
+      result: [
+        {
+          meta: { symbol, currency: "USD" },
+          timestamp,
+          indicators: {
+            quote: [{ open: close, close, high: close, low: close, volume }],
+          },
+        },
+      ],
+    },
+  });
+}
+test("completed closes, formulas, optional benchmark and tie ranks", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 1, 62, 18));
+  let reads = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    reads++;
+    return chartFixture(url);
+  });
+  const query = async (name, a) => (await tool(name, a)).structuredContent;
+  const x = await query("factor_profile", { code: "AAA", benchmark: "BBB" });
+  assert.equal(x.data.observations, 61);
+  assert.equal(x.data.through, "2026-04-02");
+  const [a, b] = x.data.rows;
+  assert.equal(a.return_60d_pct, 60);
+  assert.equal(a.return_20d_pct, 14.2857);
+  assert.equal(a.volume_ratio_5_20, 2);
+  assert.equal(a.max_drawdown_60d_pct, 0);
+  assert.equal(b.max_drawdown_60d_pct, -60);
+  assert.ok(a.volatility_20d_pct > 0);
+  assert.equal(x.data.excess_20d_pp, 47.619);
+  assert.equal(reads, 2);
+  const params = { snapshot_id: x.snapshot_id };
+  const replay = await query("verify_research", params);
+  assert.equal(replay.data.matched, true);
+  assert.equal(reads, 2);
+  const denied = await (
+    await call(
+      "tools/call",
+      { name: "verify_research", arguments: params },
+      null,
+      auth(second.key),
+    )
+  ).json();
+  assert.equal(denied.result.structuredContent.status, "unavailable");
+  const rank = await query("factor_screen", {
+    codes: ["AAA", "BBB", "CCC", "DDD"],
+    metric: "volatility_20d_pct",
+  });
+  assert.deepEqual(
+    rank.data.rows.map((x) => x.rank),
+    [1, 1, 3, 4],
+  );
+  assert.equal(rank.data.rows[0].code, "US.CCC");
+  assert.equal(
+    (await query("factor_profile", { code: "AAA", benchmark: "CCC" })).data
+      .beta_60d,
+    null,
+  );
+});
+test("never rank mixed markets, mismatched dates, aliased duplicates or malformed baskets", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 1, 62, 18));
+  let attempts = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    attempts++;
+    return url.includes("yahoo")
+      ? chartFixture(url, url.includes("BBB"))
+      : new Response("denied", { status: 403 });
+  });
+  for (const codes of [
+    [],
+    ["AAA"],
+    ["AAA", 1],
+    Array(7).fill("QQQ"),
+    "QQQ,SPY",
+  ])
+    assert.ok((await tool("factor_screen", { codes })).isError);
+  for (const codes of [
+    ["NVDA", "US.NVDA"],
+    ["NVDA", "HK.00700"],
+  ])
+    assert.equal(
+      (await tool("factor_screen", { codes })).structuredContent.data,
+      null,
+    );
+  assert.equal(attempts, 0);
+  assert.equal(
+    (await tool("factor_screen", { codes: ["AAA", "BBB"] })).structuredContent
+      .data,
+    null,
+  );
+});
+test("real calendar weeks, missing vs zero, entity validation and frozen alt signals", async (t) => {
+  const ts = Date.UTC(2026, 6, 1, 14);
+  t.mock.method(Date, "now", () => ts);
+  const days = Array.from({ length: 28 }, (_, i) =>
+    new Date(ts - (29 - i) * 86400000).toISOString().slice(0, 10),
+  );
+  let omit = false;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("wikimedia"))
+      return Response.json({
+        items: days
+          .slice(0, omit ? -1 : 28)
+          .map((d, i) => ({
+            project: "en.wikipedia",
+            article: "Tencent",
+            granularity: "daily",
+            agent: "user",
+            access: "all-access",
+            timestamp: d.replaceAll("-", "") + "00",
+            views: i >= 21 ? 30 : 20,
+          })),
+      });
+    return Response.json({
+      package: "react",
+      downloads: days.map((d) => ({ day: d, downloads: 0 })),
+    });
+  });
+  const q = async () =>
+    (await tool("attention_trend", { code: "HK.00700" })).structuredContent;
+  const a = await q();
+  assert.equal(a.data.last_7d, 210);
+  assert.equal(a.data.change_pct, 50);
+  omit = true;
+  assert.equal((await q()).data.last_7d, null);
+  assert.equal(
+    (await tool("verify_research", { snapshot_id: a.snapshot_id }))
+      .structuredContent.data.matched,
+    true,
+  );
+  assert.equal(
+    (await tool("developer_activity", { package: "react" })).structuredContent
+      .data.change_pct,
+    null,
+  );
+  assert.equal(
+    (await tool("developer_activity", { package: "other" })).structuredContent
+      .data,
+    null,
+  );
+  assert.ok((await tool("developer_activity", { package: "../file" })).isError);
+  assert.equal(
+    (await tool("attention_trend", { code: "QQQ" })).structuredContent.data,
+    null,
+  );
+});
+test("financing uses the security and market, with CNY and share columns separated", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 1, 10, 0));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      result: {
+        data: Array.from({ length: 6 }, (_, i) => ({
+          DATE: "2026-02-0" + (9 - i),
+          SCODE: "600519",
+          MARKET: "融资融券_沪证",
+          RZYE: 150 - 10 * i,
+          RZMRE: 25,
+          RZCHE: 15,
+          RQYE: 42,
+          RQMCL: 7,
+        })),
+      },
+    }),
+  );
+  const x = (await tool("margin_activity", { code: "600519" }))
+    .structuredContent;
+  assert.equal(x.data.net_5d, 50);
+  assert.equal(x.data.balance_change_5d_pct, 50);
+  assert.equal(x.data.rows.at(-1)[6], 7);
+  assert.equal(
+    (await tool("margin_activity", { code: "SZ.300750" })).structuredContent
+      .data,
+    null,
+  );
+});
+test("browser lab is signed in, same-origin and limited to research", async () => {
+  const lab = async (name, extra = {}) =>
+    api.fetch(
+      new Request("https://example.org/api/lab", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://example.org",
+          "MCP-Protocol-Version": v,
+          "Mcp-Method": "tools/call",
+          "Mcp-Name": name,
+          "x-tickerlight-action": "research",
+          ...extra,
+        },
+        body: JSON.stringify({
+          id: 1,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            name,
+            arguments: { code: "QQQ" },
+            _meta: { "io.modelcontextprotocol/protocolVersion": v },
+          },
+        }),
+      }),
+      { DB },
+    );
+  const signed = {
+    "oai-authenticated-user-id": "tester",
+    "oai-authenticated-user-email": "tester@example.invalid",
+  };
+  assert.equal((await lab("attention_trend")).status, 401);
+  assert.equal(
+    (
+      await lab("attention_trend", {
+        ...signed,
+        origin: "https://elsewhere.example",
+      })
+    ).status,
+    403,
+  );
+  assert.equal((await lab("market_snapshot", signed)).status, 400);
+  assert.equal((await lab("attention_trend", signed)).status, 200);
 });
