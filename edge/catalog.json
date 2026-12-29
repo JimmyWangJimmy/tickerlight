@@ -6160,5 +6160,478 @@
       "destructiveHint": false,
       "openWorldHint": true
     }
+  },
+  {
+    "name": "world_catalog",
+    "description": "Discover global series IDs, ISO-2 market universe, frequency, units and direction. Availability varies by metric. Use compare_markets for observations.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "WorldCatalog": {
+          "properties": {
+            "metrics": {
+              "items": {
+                "$ref": "#/$defs/WorldMetric"
+              },
+              "title": "Metrics",
+              "type": "array"
+            },
+            "markets": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Markets",
+              "type": "array"
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Notes",
+              "type": "array"
+            }
+          },
+          "required": [
+            "metrics",
+            "markets",
+            "notes"
+          ],
+          "title": "WorldCatalog",
+          "type": "object"
+        },
+        "WorldMetric": {
+          "properties": {
+            "metric": {
+              "title": "Metric",
+              "type": "string"
+            },
+            "group": {
+              "title": "Group",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "frequency": {
+              "title": "Frequency",
+              "type": "string"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "scope": {
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          "required": [
+            "metric",
+            "group",
+            "label",
+            "unit",
+            "frequency",
+            "code",
+            "scope"
+          ],
+          "title": "WorldMetric",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldCatalog"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[WorldCatalog]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "compare_markets",
+    "description": "Compare 1–12 ISO-2 economies over aligned months or years. Defaults CN US KR TW JP HK. hs8542_in = EU27 imports of integrated circuits from each partner, _out = EU27 exports to partner, not worldwide shipments. Also ports, imports, exports, demand and more via world_catalog. through is inclusive YYYY-MM or YYYY. Replay with verify_research.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "default": "hs8542_in",
+          "pattern": "^[a-z0-9_]{2,32}$",
+          "title": "Metric",
+          "type": "string"
+        },
+        "markets": {
+          "default": [
+            "CN",
+            "US",
+            "KR",
+            "TW",
+            "JP",
+            "HK"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Markets",
+          "type": "array"
+        },
+        "through": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d{2}(-(0[1-9]|1[0-2]))?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Through"
+        },
+        "periods": {
+          "default": 12,
+          "maximum": 36,
+          "minimum": 1,
+          "title": "Periods",
+          "type": "integer"
+        }
+      },
+      "title": "GlobalQuery",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "GlobalComparison": {
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "source_urls": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Urls",
+              "type": "array"
+            },
+            "through": {
+              "title": "Through",
+              "type": "string"
+            },
+            "methodology": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Methodology",
+              "type": "object"
+            },
+            "indicator": {
+              "$ref": "#/$defs/WorldMetric"
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "string"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "type": "string"
+            },
+            "periods": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Periods",
+              "type": "array"
+            },
+            "values": {
+              "additionalProperties": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "title": "Values",
+              "type": "object"
+            },
+            "change": {
+              "additionalProperties": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "title": "Change",
+              "type": "object"
+            },
+            "change_unit": {
+              "title": "Change Unit",
+              "type": "string"
+            },
+            "latest_common": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Latest Common"
+            },
+            "missing_markets": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Missing Markets",
+              "type": "array"
+            }
+          },
+          "required": [
+            "source",
+            "source_urls",
+            "through",
+            "methodology",
+            "indicator",
+            "checked",
+            "delivery",
+            "periods",
+            "values",
+            "change",
+            "change_unit",
+            "latest_common",
+            "missing_markets"
+          ],
+          "title": "GlobalComparison",
+          "type": "object"
+        },
+        "WorldMetric": {
+          "properties": {
+            "metric": {
+              "title": "Metric",
+              "type": "string"
+            },
+            "group": {
+              "title": "Group",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "frequency": {
+              "title": "Frequency",
+              "type": "string"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "scope": {
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          "required": [
+            "metric",
+            "group",
+            "label",
+            "unit",
+            "frequency",
+            "code",
+            "scope"
+          ],
+          "title": "WorldMetric",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GlobalComparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[GlobalComparison]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
   }
 ]

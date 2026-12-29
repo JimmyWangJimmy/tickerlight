@@ -263,8 +263,28 @@ def normalize(key, data):
     for series in data.values():
         if not all(math.isfinite(v) for v in series.values()):
             raise ValueError("bad value")
+    kind = catalog[key][-1]
+    attribution = {
+        "wdi": "World Bank WDI " + catalog[key][4] + " CC BY 4.0",
+        "ember": "Ember Monthly Electricity Data CC BY 4.0",
+    }.get(
+        kind,
+        "Eurostat Comext DS-045409 EU27_2020. Eurostat is not responsible for this adaptation.",
+    )
+    if key in ("exports", "imports", "ports"):
+        attribution += (
+            ". TW: "
+            + (
+                "Taiwan International Ports Corporation 8368"
+                if key == "ports"
+                else "Ministry of Finance 8378"
+            )
+            + " (data.gov.tw, Open Government Data License v1)"
+        )
     return {
         "metric": key,
+        "source": attribution
+        + ". Processed by TickerLight. https://github.com/JimmyWangJimmy/tickerlight/blob/main/docs/global.md",
         "checked": str(TODAY),
         "periods": times,
         "rows": {c: [s.get(t) for t in times] for c, s in sorted(data.items())},

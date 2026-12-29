@@ -1,5 +1,7 @@
 // Keep extraction separate from arithmetic: replay never reaches the providers.
 const signalNames = new Set([
+  "world_catalog",
+  "compare_markets",
   ...Object.keys(industryDefs),
   "factor_profile",
   "factor_screen",
@@ -356,6 +358,7 @@ function marginData({ code, rows, source, source_urls }) {
   };
 }
 function computeSignal(e) {
+  if (e.name === "compare_markets") return worldCompare(e);
   if (Object.hasOwn(industryDefs, e.name)) return monthlyReport(e);
   if (e.name === "hk_car_registrations") return carReport(e);
   if (e.name.startsWith("factor_")) return factorData(e);
@@ -372,7 +375,26 @@ async function signalResult(name, a, db, owner) {
   const codes = matches.map((m) => m[0]),
     c = codes[0];
   let e;
-  if (Object.hasOwn(industryDefs, name)) {
+  if (name === "compare_markets") {
+    const issue = worldIssue(a);
+    if (issue) return result(null, issue);
+    const edition = await worldLoad(db, a.metric);
+    const { checked, periods, rows } = edition.data;
+    if (a.through && !periods.includes(a.through))
+      return result(
+        null,
+        "Available periods " + periods[0] + " to " + periods.at(-1),
+      );
+    e = {
+      name,
+      ...a,
+      checked,
+      times: periods,
+      delivery: edition.delivery,
+      rows: Object.fromEntries(a.markets.map((c) => [c, rows[c] || []])),
+      indicator: worldMetric(a.metric),
+    };
+  } else if (Object.hasOwn(industryDefs, name)) {
     const d = industryDefs[name],
       edition = await monthlyEdition(db),
       set = edition.data[d.key],
@@ -435,7 +457,22 @@ async function signalResult(name, a, db, owner) {
   }
   if (!e) return result(null, "No observations from provider");
   const data = computeSignal(e);
-  if (Object.hasOwn(industryDefs, name)) {
+  if (name === "compare_markets") {
+    if (data.delivery !== "published")
+      warnings.push(
+        "Using " + data.delivery + " edition checked " + data.checked,
+      );
+    if (ts - Date.parse(data.checked) / 1000 > 3 * 86400)
+      warnings.push("Source checks are over three days old.");
+    if (!data.latest_common)
+      warnings.push("No period covers all requested markets in this window.");
+    if (data.missing_markets.length)
+      warnings.push("No observations for " + data.missing_markets.join(", "));
+    if (Object.values(data.values).some((v) => v.includes(null)))
+      warnings.push("Missing values remain null.");
+    if (data.periods.length < a.periods)
+      warnings.push("Requested window starts before first observation.");
+  } else if (Object.hasOwn(industryDefs, name)) {
     warnings.push(...monthlyWarnings(data));
     if (data.months.length < a.months)
       warnings.push("Requested window starts before first observation.");

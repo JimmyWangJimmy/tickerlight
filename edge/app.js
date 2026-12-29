@@ -170,6 +170,13 @@ all("[data-format]").forEach(
 format("url");
 for (const [title, items] of [
   [
+    "全球对比",
+    [
+      ["world_catalog", "查看全球指标、市场代码与贸易方向"],
+      ["compare_markets", "对齐多个市场的产业、用电、贸易与宏观数据"],
+    ],
+  ],
+  [
     "产业数据",
     [
       ["hk_merchandise_trade", "香港进口、出口、贸易总额与差额"],

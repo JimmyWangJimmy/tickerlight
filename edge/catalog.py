@@ -18,6 +18,7 @@ catalog = [
             "destructiveHint": False,
             "openWorldHint": name
             not in {
+                "world_catalog",
                 "coverage",
                 "resolve_symbol",
                 "verify_research",

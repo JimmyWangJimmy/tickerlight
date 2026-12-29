@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,10 @@ writeFileSync(
           "index.html",
           "app.js",
           "style.css",
+          "global.html",
+          "global.css",
+          "global.mjs",
+          "alignment.mjs",
           "industry.html",
           "industry.mjs",
           "auto.html",
@@ -36,7 +41,21 @@ writeFileSync(
     "const initialIndustry=" +
     JSON.stringify(JSON.parse(read("industry.json"))) +
     ";\n" +
-    ["feeds", "industry", "signals", "study", "auth", "server"]
+    "const worldIndex=" +
+    read("world-index.json") +
+    ";\nconst worldArchive=" +
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(JSON.parse(read("world-seed.json"))).map(([k, v]) => [
+          k,
+          gzipSync(JSON.stringify(v)).toString("base64"),
+        ]),
+      ),
+    ) +
+    ";\n" +
+    read("alignment.mjs").replaceAll("export function", "function") +
+    "\n" +
+    ["feeds", "world", "industry", "signals", "study", "auth", "server"]
       .map((m) => read(m + ".js"))
       .join("\n"),
 );

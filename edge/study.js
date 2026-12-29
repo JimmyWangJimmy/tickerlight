@@ -163,6 +163,8 @@ async function run(name, a, db, owner) {
       },
       "Field mapping only · no licensed observations",
     );
+  if (name === "world_catalog")
+    return result(worldList(), "World metrics and ISO-2 market universe");
   if (signalNames.has(name)) return signalResult(name, a, db, owner);
   if (name === "coverage")
     return result(

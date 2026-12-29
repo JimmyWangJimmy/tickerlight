@@ -2,12 +2,15 @@
 
 [打开数据研究](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · [MCP 接入](remote.md) · [契约](../edge/signals.py) · [计算与来源](../edge/signals.js)
 
-登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 22 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
+登录网站后，可在研究区直接运行查询。外部 Agent 使用个人密钥连接同一个托管服务。网站与 API 分别隔离快照。托管版有 24 个工具，本机 stdio 和 Python HTTP 参考实现保留 11 个。
 
-## 十个可复算的工具
+用 `world_catalog` 查询[全球对比](global.md)指标和市场代码。
+
+## 十一个可复算的工具
 
 | 工具 | 参数示例 | 回答的问题 |
 | --- | --- | --- |
+| `compare_markets` | `{"metric":"hs854232_in","markets":["CN","US","KR","TW"]}` | 欧盟自各地进口的存储器金额如何变化？ |
 | `factor_profile` | `{"code":"NVDA","benchmark":"QQQ"}` | 近期收益、风险、量能和相对基准的表现如何？ |
 | `factor_screen` | `{"codes":["HK.00700","HK.09988","HK.01810"],"metric":"volatility_20d_pct"}` | 这组公司中谁的波动率最低？ |
 | `attention_trend` | `{"code":"HK.00700"}` | 腾讯英文词条最近七天的浏览量相对前一周有何变化？ |

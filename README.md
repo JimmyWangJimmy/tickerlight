@@ -8,7 +8,9 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 22 个只读工具。
+[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 24 个只读工具。
+
+[全球产业对比](https://tickerlight-mcp.jimmywang000.chatgpt.site/global) · [跨市场 MCP 与数据口径](docs/global.md)。从芯片、汽车、电力到贸易和港口，按共同月份或年份比较。商品明细基于欧盟申报的伙伴贸易。
 
 [产业数据](https://tickerlight-mcp.jimmywang000.chatgpt.site/industry)提供香港进出口、集装箱吞吐量、电力消耗和日本半导体出货量。每天检查官方月表，支持对齐月份、下载 JSON 和[通过 MCP 复算](docs/industry.md)。
 

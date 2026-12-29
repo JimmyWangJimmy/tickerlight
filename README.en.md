@@ -8,7 +8,9 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 22 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
+[Remote config](examples/mcp-remote.json) · [Research lab](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab) · 24 hosted tools including [factors, attention, developer activity and margin disclosures](docs/signals.md). Public data may be delayed.
+
+[Global comparisons](https://tickerlight-mcp.jimmywang000.chatgpt.site/global) · [Data definitions and MCP](docs/global.md). EU-reported product trade, electricity and annual economic indicators across markets.
 
 [Monthly industry dashboard](https://tickerlight-mcp.jimmywang000.chatgpt.site/industry) · Hong Kong merchandise trade, container throughput, electricity use and Japanese semiconductor shipments. [Methods and sources](docs/industry.md).
 

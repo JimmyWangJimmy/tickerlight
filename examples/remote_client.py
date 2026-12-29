@@ -25,7 +25,7 @@ async def probe(url, mode):
         ) as client,
     ):
         tools = (await client.list_tools()).tools
-        if len(tools) != (22 if url.endswith("/api/mcp") else 11) or not all(
+        if len(tools) != (24 if url.endswith("/api/mcp") else 11) or not all(
             t.annotations.read_only_hint for t in tools
         ):
             raise RuntimeError("Unexpected tool catalog")

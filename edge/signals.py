@@ -244,3 +244,56 @@ for name, query, doc in (
         doc
         + " Monthly observations with YoY, MoM and source links. Check latest_available and checked. Use through for calendar alignment, not historical vintages.",
     )
+
+
+class GlobalQuery(Empty):
+    metric: str = Field(default="hs8542_in", pattern="^[a-z0-9_]{2,32}$")
+    markets: list[str] = Field(
+        default=["CN", "US", "KR", "TW", "JP", "HK"], min_length=1, max_length=12
+    )
+    through: str | None = Field(default=None, pattern=r"^20\d{2}(-(0[1-9]|1[0-2]))?$")
+    periods: int = Field(default=12, ge=1, le=36)
+
+
+class WorldMetric(BaseModel):
+    metric: str
+    group: str
+    label: str
+    unit: str
+    frequency: str
+    code: str
+    scope: str
+
+
+class WorldCatalog(BaseModel):
+    metrics: list[WorldMetric]
+    markets: list[str]
+    notes: list[str]
+
+
+class GlobalComparison(Signal):
+    indicator: WorldMetric
+    checked: str
+    delivery: str
+    periods: list[str]
+    values: dict[str, list[float | None]]
+    change: dict[str, list[float | None]]
+    change_unit: str
+    latest_common: str | None
+    missing_markets: list[str]
+
+
+EXTRA.update(
+    {
+        "world_catalog": (
+            Empty,
+            WorldCatalog,
+            "Discover global series IDs, ISO-2 market universe, frequency, units and direction. Availability varies by metric. Use compare_markets for observations.",
+        ),
+        "compare_markets": (
+            GlobalQuery,
+            GlobalComparison,
+            "Compare 1–12 ISO-2 economies over aligned months or years. Defaults CN US KR TW JP HK. hs8542_in = EU27 imports of integrated circuits from each partner, _out = EU27 exports to partner, not worldwide shipments. Also ports, imports, exports, demand and more via world_catalog. through is inclusive YYYY-MM or YYYY. Replay with verify_research.",
+        ),
+    }
+)

@@ -64,7 +64,7 @@ const init = async () =>
 test("wire contracts and bad input", async () => {
   assert.equal((await call("server/discover")).status, 200);
   const list = (await (await call("tools/list")).json()).result.tools;
-  assert.equal(list.length, 22);
+  assert.equal(list.length, 24);
   assert.ok(list.every((t) => t.annotations.readOnlyHint && t.outputSchema));
   assert.equal(
     (await call("tools/list", {}, {}, { origin: "https://untrusted.invalid" }))
@@ -738,4 +738,120 @@ test("reject bad totals, months, stale snapshots and upstream failures independe
   assert.equal(frozen[0].reports[0].delivery, "cached");
   assert.deepEqual(frozen[0].reports[0].months, newer[0].reports[0].months);
   assert.ok(frozen[0].warnings.length);
+});
+
+import { alignWorld } from "./alignment.mjs";
+const worldFixture = JSON.parse(
+  readFileSync(new URL("./world-seed.json", import.meta.url)),
+);
+const worldQuery = (k, db) =>
+  api.fetch(new Request("https://example.org/api/world" + k), { DB: db });
+test("world catalog and all bundled series can be read without network", async (t) => {
+  const db = memory();
+  t.mock.method(globalThis, "fetch", async () => {
+    throw Error("offline");
+  });
+  const items = await (await worldQuery("", db)).json();
+  assert.equal(items.metrics.length, 92);
+  for (const m of items.metrics) {
+    const page = await (await worldQuery("/" + m.metric, db)).json();
+    assert.equal(page.delivery, "bundled");
+    assert.deepEqual(page.rows, worldFixture[m.metric].rows);
+    assert.ok(page.source_urls.length >= 2);
+    assert.ok(Object.keys(page.rows).every((c) => items.markets.includes(c)));
+  }
+  assert.equal((await worldQuery("/constructor", db)).status, 404);
+  assert.equal((await worldQuery("/__proto__", db)).status, 404);
+});
+test("same periods, percent points, nulls and zero baselines", () => {
+  const a = alignWorld(
+    ["2023", "2024", "2025"],
+    { CN: [1, 0, 4], KR: [3, 4, null] },
+    ["CN", "KR"],
+    null,
+    2,
+    "USD",
+  );
+  assert.deepEqual(a.change.CN, [-100, null]);
+  assert.equal(a.latest_common, "2024");
+  assert.deepEqual(a.values.KR, [4, null]);
+  const b = alignWorld(
+    ["2024-01", "2024-02", "2025-01"],
+    { TW: [-2, 5, 1] },
+    ["TW", "US"],
+    null,
+    1,
+    "%",
+  );
+  assert.deepEqual(b.change.TW, [3]);
+  assert.equal(b.change_unit, "pp");
+  assert.equal(b.latest_common, null);
+  assert.deepEqual(b.missing_markets, ["US"]);
+});
+test("cross-market MCP, direction, latest shared period, replay, missing and invalid markets", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const metric = url.split("/").at(-1).split(".")[0];
+    assert.ok(Object.hasOwn(worldFixture, metric));
+    return Response.json(worldFixture[metric]);
+  });
+  const catalog = (await tool("world_catalog", {})).structuredContent.data;
+  assert.equal(catalog.metrics.length, 92);
+  const q = (await tool("compare_markets", {})).structuredContent;
+  assert.equal(q.data.delivery, "published");
+  assert.equal(q.data.indicator.code, "8542");
+  for (const c of ["CN", "US", "KR", "TW", "JP", "HK"])
+    assert.equal(
+      q.data.values[c].at(-1),
+      worldFixture.hs8542_in.rows[c].at(-1),
+    );
+  assert.equal(
+    (await tool("verify_research", { snapshot_id: q.snapshot_id }))
+      .structuredContent.data.matched,
+    true,
+  );
+  const d = (await tool("compare_markets", { metric: "demand" }))
+    .structuredContent;
+  assert.ok(d.data.missing_markets.includes("HK"));
+  assert.equal(d.status, "partial");
+  const ports = (await tool("compare_markets", { metric: "ports" }))
+    .structuredContent.data;
+  assert.ok(ports.latest_common);
+  const chip = (
+    await tool("compare_markets", {
+      metric: "hs854232_out",
+      markets: ["KR", "CN"],
+      periods: 2,
+    })
+  ).structuredContent.data;
+  assert.deepEqual(chip.values.KR, worldFixture.hs854232_out.rows.KR.slice(-2));
+  for (const a of [
+    { markets: ["CN", "CN"] },
+    { markets: ["ZZ"] },
+    { metric: "constructor" },
+    { through: "2000" },
+  ])
+    assert.equal(
+      (await tool("compare_markets", a)).structuredContent.status,
+      "unavailable",
+    );
+  assert.ok((await tool("compare_markets", { markets: [] })).isError);
+});
+test("ignore invalid upstream data, preserve the last good edition", async (t) => {
+  const db = memory(),
+    seed = worldFixture.hs8542_in;
+  let data = seed;
+  t.mock.method(globalThis, "fetch", async () => Response.json(data));
+  const read = async () => (await worldQuery("/hs8542_in", db)).json();
+  assert.equal((await read()).delivery, "published");
+  for (const bad of [
+    { ...seed, metric: "ports" },
+    { ...seed, periods: seed.periods.slice(1) },
+    { ...seed, rows: {} },
+  ]) {
+    db.prepare("UPDATE cache SET payload=json_set(payload,'$.retry',0)").run();
+    data = bad;
+    const prior = await read();
+    assert.equal(prior.delivery, "cached");
+    assert.deepEqual(prior.rows, seed.rows);
+  }
 });

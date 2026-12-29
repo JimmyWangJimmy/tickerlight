@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>全球产业对比 · TickerLight</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/global.css" />
+    <script type="module" src="/global.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="/" class="brand"
+          ><svg viewBox="0 0 32 32">
+            <path stroke-width="3" d="M0 20H7L11 7L16 26L21 4L24 16H32" /></svg
+          >TickerLight</a
+        >
+        <nav>
+          <a href="/industry">港日月表</a><a href="/auto">汽车登记</a
+          ><a href="/#start">接入 MCP ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="globe">
+      <div class="bar world-heading">
+        <h1>全球产业对比</h1>
+        <span id="universe">正在读取指标目录…</span>
+      </div>
+      <div class="bar" id="sectors" aria-label="行业"></div>
+      <div class="bar pick">
+        <select id="metric" aria-label="指标"></select>
+        <div class="seg" id="flow">
+          <button>欧盟自各地进口</button><button>欧盟向各地出口</button>
+        </div>
+        <span id="coverage"></span>
+      </div>
+      <div id="chain" class="bar"></div>
+      <div id="markets" class="bar"></div>
+      <div class="bar" id="picker">
+        <input
+          type="search"
+          id="search"
+          placeholder="输入名称或两位代码"
+          aria-label="搜索市场"
+        /><select id="options" aria-label="添加市场"></select
+        ><button id="reset">恢复六地</button
+        ><button id="leaders">选取本期前六</button>
+      </div>
+      <p id="state" role="status"></p>
+      <div id="data" hidden>
+        <section class="board">
+          <div class="plot">
+            <div class="bar">
+              <h2 id="title"></h2>
+              <div class="seg" id="mode">
+                <button>数值</button><button>同比</button
+                ><button>基期 100</button>
+              </div>
+            </div>
+            <div class="bar period">
+              <span id="unit"></span>
+              <div class="bar">
+                <select id="window" aria-label="时间范围"></select
+                ><select id="end" aria-label="截止日期"></select>
+              </div>
+            </div>
+            <canvas
+              id="lines"
+              aria-label="跨市场趋势图，可用左右键逐期查看数值"
+              tabindex="0"
+            ></canvas>
+          </div>
+          <aside>
+            <div class="bar">
+              <h3 id="when"></h3>
+              <button id="common">最新共同期</button>
+            </div>
+            <div class="rank caps">
+              <span>市场</span><span id="col"></span><span id="growth"></span>
+            </div>
+            <div id="ranking"></div>
+            <p id="scope"></p>
+          </aside>
+        </section>
+        <div class="bar meta">
+          <span id="checked"></span>
+          <div class="bar">
+            <button id="export">下载数据 ↓</button
+            ><button id="copy">复制 MCP 参数</button>
+          </div>
+        </div>
+        <div id="notes"></div>
+        <details>
+          <summary>逐期数据表</summary>
+          <div id="table"></div>
+        </details>
+        <div class="bottom">
+          <h3>数据来源与口径</h3>
+          <p id="credit"></p>
+          <p id="links"></p>
+          <a href="/industry">香港用电及港口月表 · 日本芯片实际出货量 ↗</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
