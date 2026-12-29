@@ -681,3 +681,94 @@ input {
 .active:has(.negative) {
   color: #fba38d;
 }
+#local .section {
+  padding: 52px 0;
+}
+#local .primary {
+  cursor: pointer;
+}
+#local input[type="file"] {
+  display: none;
+}
+#local .formrow input[type="date"] {
+  width: 158px;
+}
+#local #summary {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+  color: var(--mut);
+}
+#summary strong {
+  display: block;
+  color: var(--ice);
+  font: 500 1.55rem/1.5 var(--mono);
+}
+#access {
+  display: block;
+  color: var(--mut);
+  margin-top: 10px;
+}
+#local input[type="checkbox"] {
+  accent-color: var(--ice);
+}
+#local a:not(.brand) {
+  color: var(--ice);
+}
+.local-entry a {
+  color: var(--ice);
+}
+
+#timeline {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  margin-top: 24px;
+  color: var(--mut);
+  font-size: 14px;
+}
+#timeline div {
+  border-top: 1px solid #374750;
+  padding: 14px 12px 0 0;
+  position: relative;
+}
+#timeline div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ice);
+}
+#timeline div:nth-child(2)::before {
+  background: #fba38d;
+}
+#timeline time {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink);
+  font: 16px var(--mono);
+}
+@media (max-width: 660px) {
+  #timeline {
+    display: block;
+  }
+  #timeline div {
+    border: 0;
+    border-left: 1px solid #374750;
+    padding: 0 0 14px 18px;
+  }
+  #timeline div::before {
+    left: -5px;
+    top: 5px;
+  }
+  #local #summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 4px;
+  }
+}

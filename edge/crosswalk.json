@@ -1,0 +1,22 @@
+{
+  "CSMAR": {
+    "dataset": "CSMAR",
+    "example": "TRD_Dalyr",
+    "required": { "code": "Stkcd", "date": "Trddt", "close": "Clsprc" },
+    "distinct_fields": {
+      "Dretwd": "Return with cash dividend reinvestment",
+      "Dretnd": "Return without cash dividend reinvestment"
+    },
+    "reference": "https://github.com/HaonanAlex/MGMT-Paper-Skills/blob/main/mgmt-paper-data-cleaning/references/csmar-tables.md"
+  },
+  "RESSET": {
+    "dataset": "RESSET",
+    "example": "Resstk",
+    "required": { "code": "Stkcd", "date": "Date", "close": "Clpr" },
+    "distinct_fields": {
+      "Dret": "Vendor daily return. Check the specific table definition",
+      "Mcfacpr": "Cumulative price adjustment multiplier"
+    },
+    "reference": "https://db.resset.com/db/main/format.jsp"
+  }
+}

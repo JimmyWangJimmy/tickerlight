@@ -7,23 +7,31 @@ const noStore = {
   "Referrer-Policy": "no-referrer",
 };
 function page(path) {
-  const file = {
+  const routes = {
     "/": "index.html",
     "/app.js": "app.js",
     "/style.css": "style.css",
-  }[path];
-  if (!file) return null;
+    "/private": "private.html",
+    "/private.mjs": "private.mjs",
+    "/mapping.mjs": "mapping.mjs",
+    "/local-data.mjs": "local-data.mjs",
+  };
+  if (!Object.hasOwn(routes, path)) return null;
+  const file = routes[path];
+  const type = file.endsWith(".html")
+    ? "text/html"
+    : file.endsWith(".css")
+      ? "text/css"
+      : "text/javascript";
+  const connect = path === "/private" ? "'none'" : "'self'";
   return new Response(assets[file], {
     headers: {
       ...noStore,
-      "Content-Type":
-        {
-          "/": "text/html",
-          "/app.js": "text/javascript",
-          "/style.css": "text/css",
-        }[path] + "; charset=utf-8",
+      "Content-Type": type + "; charset=utf-8",
       "Content-Security-Policy":
-        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src " +
+        connect +
+        "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       "X-Frame-Options": "DENY",
     },
   });

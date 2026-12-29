@@ -4615,5 +4615,178 @@
       "destructiveHint": false,
       "openWorldHint": true
     }
+  },
+  {
+    "name": "research_schema",
+    "description": "Look up common CSMAR or RESSET daily equity export column names. Metadata only. No campus connection, private file access or subscription records. Never substitute a close ratio for a vendor return.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "enum": [
+            "CSMAR",
+            "RESSET"
+          ],
+          "title": "Dataset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "SchemaName",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "SchemaGuide": {
+          "properties": {
+            "dataset": {
+              "title": "Dataset",
+              "type": "string"
+            },
+            "example": {
+              "title": "Example",
+              "type": "string"
+            },
+            "required": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Required",
+              "type": "object"
+            },
+            "distinct_fields": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Distinct Fields",
+              "type": "object"
+            },
+            "reference": {
+              "title": "Reference",
+              "type": "string"
+            },
+            "availability": {
+              "const": "schema_only",
+              "title": "Availability",
+              "type": "string"
+            },
+            "local_page": {
+              "title": "Local Page",
+              "type": "string"
+            },
+            "subscription_rows": {
+              "const": false,
+              "title": "Subscription Rows",
+              "type": "boolean"
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Notes",
+              "type": "array"
+            }
+          },
+          "required": [
+            "dataset",
+            "example",
+            "required",
+            "distinct_fields",
+            "reference",
+            "availability",
+            "local_page",
+            "subscription_rows",
+            "notes"
+          ],
+          "title": "SchemaGuide",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SchemaGuide"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[SchemaGuide]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
   }
 ]

@@ -107,3 +107,26 @@ EXTRA = {
         "A-share margin financing and securities lending disclosures. Latest balance, five-observation net purchases, and lending volume. Not investor identity or institutional flow.",
     ),
 }
+
+
+class SchemaName(Empty):
+    dataset: Literal["CSMAR", "RESSET"]
+
+
+class SchemaGuide(BaseModel):
+    dataset: str
+    example: str
+    required: dict[str, str]
+    distinct_fields: dict[str, str]
+    reference: str
+    availability: Literal["schema_only"]
+    local_page: str
+    subscription_rows: Literal[False]
+    notes: list[str]
+
+
+EXTRA["research_schema"] = (
+    SchemaName,
+    SchemaGuide,
+    "Look up common CSMAR or RESSET daily equity export column names. Metadata only. No campus connection, private file access or subscription records. Never substitute a close ratio for a vendor return.",
+)

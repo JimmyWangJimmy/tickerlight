@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>本地研究 · TickerLight</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/private.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="/" class="brand"
+          ><svg viewBox="0 0 32 32">
+            <path stroke-width="3" d="M0 20H7L11 7L16 26L21 4L24 16H32" /></svg
+          >TickerLight</a
+        ><a href="/#lab">返回数据研究</a>
+      </div>
+    </header>
+    <main class="wrap" id="local">
+      <section class="section">
+        <div class="micro">LOCAL RESEARCH　 /　 CSV</div>
+        <h2>本地日行情分析</h2>
+        <p>
+          分析你有权使用的 CSMAR 或 RESSET
+          导出文件。数据只在当前页面内存处理，清空或离开后释放。<br />这里没有连接清华订阅库，不会向
+          TickerLight 上传数据。
+        </p>
+        <div class="formrow">
+          <button class="primary" id="choose">选择 CSV 文件</button
+          ><input
+            id="file"
+            type="file"
+            accept=".csv,text/csv"
+            aria-label="选择本地 CSV"
+          /><button id="sample">试用合成示例</button
+          ><button id="clear" hidden>清空数据</button>
+        </div>
+        <p role="status" id="status">
+          支持 UTF-8 或 GB18030 编码，单文件上限 10 MB。请保留英文列名。
+        </p>
+        <div id="analysis" hidden>
+          <div class="formrow">
+            <select id="symbol" aria-label="证券代码"></select
+            ><label>从 <input type="date" id="from" /></label
+            ><label>至 <input type="date" id="until" /></label>
+          </div>
+          <div id="summary" aria-live="polite"></div>
+          <div id="timeline"></div>
+          <p>
+            按文件所列收盘价计算。未对分红、拆股和停牌另作调整。结果可能与数据库日收益字段不同。连续观测间隔按自然日统计，包含节假日。
+          </p>
+          <label id="agentbox"
+            ><input type="checkbox" id="permit" autocomplete="off" />
+            允许当前浏览器 Agent 读取所选区间的汇总</label
+          >
+          <small id="access"></small>
+        </div>
+      </section>
+      <section class="section split">
+        <div>
+          <div class="micro">FIELD GUIDE</div>
+          <h2>字段对照</h2>
+          <p>
+            公网工具
+            <code>research_schema</code>
+            可查询列名和口径。不同版本请以实际数据字典为准。
+          </p>
+        </div>
+        <div class="tableview">
+          <table>
+            <thead>
+              <tr>
+                <th>字段</th>
+                <th>CSMAR</th>
+                <th>RESSET</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>证券代码</td>
+                <td>Stkcd</td>
+                <td>Stkcd</td>
+              </tr>
+              <tr>
+                <td>交易日期</td>
+                <td>Trddt</td>
+                <td>Date</td>
+              </tr>
+              <tr>
+                <td>收盘价</td>
+                <td>Clsprc</td>
+                <td>Clpr</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <footer>
+        <p>
+          请遵守数据提供方和学校的使用条件。<a
+            href="https://lib.tsinghua.edu.cn/info/1184/3500.htm"
+            rel="noreferrer"
+            target="_blank"
+            >清华大学图书馆电子资源公告</a
+          >
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -8,7 +8,9 @@
 https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```
 
-[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 16 个只读工具。
+[接入指南](docs/remote.md) · [配置模板](examples/mcp-remote.json) · [因子与另类数据](docs/signals.md) · 云端 17 个只读工具。
+
+[本地日行情分析](https://tickerlight-mcp.jimmywang000.chatgpt.site/private)可以读取已获许可的 CSMAR 和 RESSET 格式 CSV，计算价格变动、回撤和恢复时间。云端仅提供[字段对照](docs/remote.md#日行情字段与本地分析)。
 
 可直接在[数据研究](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab)比较股票，或让 Agent「比较 NVDA、AMD、MSFT 的 20 日收益和波动率，再核对英伟达的关注度变化并复算」。公开数据可能延迟。
 

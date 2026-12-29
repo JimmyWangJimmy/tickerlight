@@ -148,6 +148,21 @@ function history(c, rows, q, limit = 48) {
   };
 }
 async function run(name, a, db, owner) {
+  if (name === "research_schema")
+    return result(
+      {
+        ...definitions[a.dataset],
+        availability: "schema_only",
+        subscription_rows: false,
+        local_page: "https://tickerlight-mcp.jimmywang000.chatgpt.site/private",
+        notes: [
+          "Common daily-equity export aliases only. Confirm your table edition and license.",
+          "TickerLight does not access subscribed databases or upload local files.",
+          "Use price_history only for separately sourced public prices. Never label these as vendor returns.",
+        ],
+      },
+      "Field mapping only · no licensed observations",
+    );
   if (signalNames.has(name)) return signalResult(name, a, db, owner);
   if (name === "coverage")
     return result(

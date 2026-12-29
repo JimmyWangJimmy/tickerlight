@@ -25,7 +25,7 @@ async def probe(url, mode):
         ) as client,
     ):
         tools = (await client.list_tools()).tools
-        if len(tools) != (16 if url.endswith("/api/mcp") else 11) or not all(
+        if len(tools) != (17 if url.endswith("/api/mcp") else 11) or not all(
             t.annotations.read_only_hint for t in tools
         ):
             raise RuntimeError("Unexpected tool catalog")
@@ -43,6 +43,14 @@ async def probe(url, mode):
 
         await call("coverage")
         if url.endswith("/api/mcp"):
+            for provider, close in (("CSMAR", "Clsprc"), ("RESSET", "Clpr")):
+                guide = (await call("research_schema", dataset=provider))["data"]
+                if (
+                    guide["availability"] != "schema_only"
+                    or guide["subscription_rows"] is not False
+                    or guide["required"]["close"] != close
+                ):
+                    raise RuntimeError("Unexpected data guide")
             extras = {
                 "factor_profile": {"code": "NVDA", "benchmark": "QQQ"},
                 "factor_screen": {"codes": ["HK.00700", "HK.09988", "HK.01810"]},

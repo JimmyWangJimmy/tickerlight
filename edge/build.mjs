@@ -8,10 +8,19 @@ writeFileSync(
   "const assets=" +
     JSON.stringify(
       Object.fromEntries(
-        ["index.html", "app.js", "style.css"].map((f) => [f, read(f)]),
+        [
+          "index.html",
+          "app.js",
+          "style.css",
+          "private.html",
+          "private.mjs",
+          "local-data.mjs",
+        ].map((f) => [f, read(f)]),
       ),
     ) +
-    ";\nconst tools=" +
+    ";\nconst definitions=" +
+    JSON.stringify(JSON.parse(read("crosswalk.json"))) +
+    ";\nassets['mapping.mjs']='export default '+JSON.stringify(definitions)+';';\nconst tools=" +
     JSON.stringify(JSON.parse(read("catalog.json"))) +
     ";\n" +
     ["feeds", "signals", "study", "auth", "server"]

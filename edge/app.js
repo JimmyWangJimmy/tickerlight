@@ -170,6 +170,10 @@ all("[data-format]").forEach(
 format("url");
 for (const [title, items] of [
   [
+    "研究数据对照",
+    [["research_schema", "查询 CSMAR 与 RESSET 常见日行情字段，不含订阅数据"]],
+  ],
+  [
     "行情与历史价格",
     [
       ["coverage", "查看市场范围和数据限制"],

@@ -17,7 +17,13 @@ catalog = [
             "readOnlyHint": True,
             "destructiveHint": False,
             "openWorldHint": name
-            not in {"coverage", "resolve_symbol", "verify_research", "follow_up"},
+            not in {
+                "coverage",
+                "resolve_symbol",
+                "verify_research",
+                "follow_up",
+                "research_schema",
+            },
         },
     }
     for name, (args, data, desc) in (TOOLS | EXTRA).items()

@@ -64,7 +64,7 @@ const init = async () =>
 test("wire contracts and bad input", async () => {
   assert.equal((await call("server/discover")).status, 200);
   const list = (await (await call("tools/list")).json()).result.tools;
-  assert.equal(list.length, 16);
+  assert.equal(list.length, 17);
   assert.ok(list.every((t) => t.annotations.readOnlyHint && t.outputSchema));
   assert.equal(
     (await call("tools/list", {}, {}, { origin: "https://untrusted.invalid" }))
@@ -402,17 +402,15 @@ test("real calendar weeks, missing vs zero, entity validation and frozen alt sig
   t.mock.method(globalThis, "fetch", async (url) => {
     if (url.includes("wikimedia"))
       return Response.json({
-        items: days
-          .slice(0, omit ? -1 : 28)
-          .map((d, i) => ({
-            project: "en.wikipedia",
-            article: "Tencent",
-            granularity: "daily",
-            agent: "user",
-            access: "all-access",
-            timestamp: d.replaceAll("-", "") + "00",
-            views: i >= 21 ? 30 : 20,
-          })),
+        items: days.slice(0, omit ? -1 : 28).map((d, i) => ({
+          project: "en.wikipedia",
+          article: "Tencent",
+          granularity: "daily",
+          agent: "user",
+          access: "all-access",
+          timestamp: d.replaceAll("-", "") + "00",
+          views: i >= 21 ? 30 : 20,
+        })),
       });
     return Response.json({
       package: "react",
@@ -519,4 +517,73 @@ test("browser lab is signed in, same-origin and limited to research", async () =
   );
   assert.equal((await lab("market_snapshot", signed)).status, 400);
   assert.equal((await lab("attention_trend", signed)).status, 200);
+});
+
+import { parseCSV, describe } from "./local-data.mjs";
+import { readFileSync } from "node:fs";
+const defs = JSON.parse(
+  readFileSync(new URL("./crosswalk.json", import.meta.url)),
+);
+test("daily export schemas preserve leading zeros, skip labels, refuse duplicates and invalid dates", () => {
+  const rows = parseCSV(
+    '\uFEFFStkcd,Trddt,Clsprc,Note\r\n证券代码,交易日期,收盘价,备注\r\n"000001",2025-01-06,99,"a,b"\r\n000001,20250102,100,"multi\nline"\r\n000001,20250103,110,x\n000001,20250230,86,x\n000002,20250103,11,z',
+    defs,
+  );
+  assert.equal(rows.skipped, 2);
+  assert.equal(rows.rows.size, 2);
+  const view = describe(rows, "000001", "2025-01-02", "2025-01-06");
+  assert.equal(view.max_drawdown_pct, -10);
+  assert.equal(view.price_change_pct, -1);
+  assert.equal(view.code, "000001");
+  assert.throws(() => describe(rows, "000002", "2025-01-01", "2025-01-10"));
+  const file = "Stkcd,Date,Clpr,Dret\n600519,2024/01/02,32,0.002";
+  assert.equal(parseCSV(file, defs).source, "RESSET");
+  assert.throws(() => parseCSV(file + "\n600519,20240102,33,0.003", defs));
+  assert.throws(() => parseCSV("Stkcd,Date,Clpr\n600519,2024-02-30,NaN", defs));
+  assert.throws(() => parseCSV('Stkcd,Date,Clpr\n"600519,2024-01-02,7', defs));
+});
+test("isolated private page, metadata only, no file or vendor query parameters", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    assert.fail("No network in schema tool"),
+  );
+  const page = await api.fetch(new Request("https://example.org/private"), {
+    DB,
+  });
+  assert.match(
+    page.headers.get("content-security-policy"),
+    /connect-src 'none'/,
+  );
+  const guide = (await tool("research_schema", { dataset: "CSMAR" }))
+    .structuredContent;
+  assert.equal(guide.data.subscription_rows, false);
+  assert.equal(guide.data.required.close, "Clsprc");
+  assert.equal(
+    (await tool("research_schema", { dataset: "RESSET" })).structuredContent
+      .data.required.close,
+    "Clpr",
+  );
+  assert.equal(
+    (await tool("research_schema", { dataset: "RESSET", file: "sample.csv" }))
+      .isError,
+    true,
+  );
+});
+test("drawdown uses the latest peak and first observed recovery in the selection", () => {
+  const rows = parseCSV(
+    "Stkcd,Date,Clpr\n000001,20240101,100\n000001,20240102,100\n000001,20240103,80\n000001,20240110,99\n000001,20240111,101",
+    defs,
+  );
+  const study = (until) => describe(rows, "000001", "2024-01-01", until);
+  assert.equal(study("2024-01-02").drawdown_episode, null);
+  assert.deepEqual(study("2024-01-10").drawdown_episode, {
+    peak: "2024-01-02",
+    trough: "2024-01-03",
+    recovered_on: null,
+    calendar_days_from_peak: 8,
+  });
+  const all = study("2024-01-11");
+  assert.equal(all.gaps_over_5_calendar_days, 1);
+  assert.equal(all.drawdown_episode.recovered_on, "2024-01-11");
+  assert.equal(all.drawdown_episode.calendar_days_from_peak, 9);
+  assert.throws(() => parseCSV("Stkcd,Date,Clpr\n600519,2024-02/01,5", defs));
 });

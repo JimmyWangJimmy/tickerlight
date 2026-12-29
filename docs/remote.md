@@ -26,9 +26,24 @@ bearer_token_env_var = "TICKERLIGHT_API_KEY"
 
 [网站研究区](https://tickerlight-mcp.jimmywang000.chatgpt.site/#lab)支持登录后直接查询。MCP 客户端沿用原有密钥，重新获取工具列表即可。新增 `factor_profile`、`factor_screen`、`attention_trend`、`developer_activity`、`margin_activity` 五个工具。参见[观测窗口、计算方法与调用示例](signals.md)。
 
+## 日行情字段与本地分析
+
+远程 Agent 通过 `research_schema` 传入 `{"dataset":"CSMAR"}` 或 `{"dataset":"RESSET"}`。先检查 `data.availability` 和 `data.subscription_rows`。当前固定为 `schema_only` 和 `false`，只提供字段对照和来源。不要把公开行情标成订阅库行情。不要向云端发送文件、路径、校园账号或口令。
+
+| 日行情示例 | 代码 | 日期 | 收盘价 |
+|---|---|---|---|
+| [CSMAR TRD_Dalyr 第三方整理](https://github.com/HaonanAlex/MGMT-Paper-Skills/blob/main/mgmt-paper-data-cleaning/references/csmar-tables.md) | Stkcd | Trddt | Clsprc |
+| [RESSET 导出示例](https://db.resset.com/db/main/format.jsp) | Stkcd | Date | Clpr |
+
+1. 打开[本地分析页](https://tickerlight-mcp.jimmywang000.chatgpt.site/private)，试用合成示例或选择有权分析的 CSV。支持 UTF-8 和 GB18030，文件上限 10 MiB、15 万行。保留六位代码、英文表头及 YYYY-MM-DD、YYYY/MM/DD 或 YYYYMMDD 日期。缺失、无效和非正收盘价会被排除并计数，同一证券同一天重复会中止分析。
+2. 选代码和日期。区间价格变动按末值除以首值减一。最大回撤按每日收盘价相对区间内此前最高收盘价的最低变动率计算。记录前高、低点和首次回到前高的观测日。用自然日计时，跨假期或停牌不补点。未另作分红和拆股调整，不能直接等同厂商收益字段。
+3. 该页在浏览器内计算，不上传文件。支持 WebMCP 的浏览器可在勾选后调用页面工具 `tickerlight_local_summary`，参数为 `{}`。工具仅返回当前代码、观测日期、来源类型、统计值及口径。更换文件、代码、日期或清空后关闭授权。这个开关只控制页面工具，浏览器助手仍可能看见屏幕内容，并可能将信息发给模型服务。请先核对自己的许可。
+
+[清华大学图书馆电子资源公告](https://lib.tsinghua.edu.cn/info/1184/3500.htm)限制批量检索和对外提供订阅资料。本站没有连接校内资源。单独取得分发授权时应核对数据取得渠道、许可表与字段、展示与机器访问、获准受众、有效期及导出限制。
+
 ## 云端实现与边界
 
-- [云端版源码](../edge/)使用 JavaScript Worker 运行 Streamable HTTP，提供 16 个工具，其中 11 个与 Python 版共享输入和输出结构，另外 5 个由云端实现。支持 2026-07-28 的发现请求和 2025-11-25 的初始化与会话。用官方 Python 客户端验证。两套实现的研究文案和细节可能不同。
+- [云端版源码](../edge/)使用 JavaScript Worker 运行 Streamable HTTP，提供 17 个工具，其中 11 个与 Python 版共享输入和输出结构，另外 6 个由云端实现。支持 2026-07-28 的发现请求和 2025-11-25 的初始化与会话。用官方 Python 客户端验证。两套实现的研究文案和细节可能不同。
 - 只读查询美股、港股与沪深 A 股。公开来源包括腾讯财经、东方财富和富途新闻搜索。日线和周线在主源不可用时会尝试 Yahoo Finance，按整段序列切换。请核对 source 和 adjustment，勿混用复权口径。云端不访问本机或账户。数据可能延迟，检索结果可能不完整。检查 `state`、`event_at`、`source` 和 `warnings`。交易时段按常规时钟估计，未纳入完整节假日和提前收市日历。没有数据时不会用模拟价格补齐。标题来自第三方，应回到原文核实。
 - 相对收益按最近连续 5 至 30 分钟的共同窗口计算，交易中断与缺失不插值。历史日线最多取 250 个交易日再聚合周线。研究只提供证据和反证提示，不做预测或交易。
 - 不要传入账户或隐私信息。云端保存用户标识的摘要、密钥摘要、密钥 ID、创建与到期时间，以及临时会话标记和研究证据，不保存密钥明文。快照最多可读 10 分钟，旧版会话 30 分钟，容量淘汰可能提前失效。过期行在后续写入时清理。新版快照绑定创建它的密钥或站点身份。旧版快照额外绑定会话。请勿公开 `snapshot_id`。平台可能保留访问元数据。
