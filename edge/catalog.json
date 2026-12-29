@@ -1,0 +1,3329 @@
+[
+  {
+    "name": "coverage",
+    "description": "Discover enabled markets, timing, mode and unsupported domains. No network probe.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Coverage": {
+          "properties": {
+            "markets": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Markets",
+              "type": "array"
+            },
+            "routing": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Routing",
+              "type": "object"
+            },
+            "limits": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Limits",
+              "type": "array"
+            },
+            "unsupported": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Unsupported",
+              "type": "array"
+            }
+          },
+          "required": [
+            "markets",
+            "routing",
+            "limits",
+            "unsupported"
+          ],
+          "title": "Coverage",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Coverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Coverage]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "resolve_symbol",
+    "description": "Resolve a ticker or known name. Ask the user if ambiguous. A syntax match does not establish listing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Symbol",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Security": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "currency": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "currency",
+            "timezone"
+          ],
+          "title": "Security",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Security"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Data"
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[list[Security]]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "market_snapshot",
+    "description": "Get the last quoted price and change since prior close. Check state and event_at before using.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Symbol",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Quote": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "currency": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "event_at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event At"
+            },
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "age_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Seconds"
+            },
+            "eligible": {
+              "title": "Eligible",
+              "type": "boolean"
+            },
+            "price": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            },
+            "previous": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous"
+            },
+            "change_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change Pct"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "currency",
+            "timezone",
+            "source",
+            "state",
+            "event_at",
+            "fetched_at",
+            "age_seconds",
+            "eligible",
+            "price",
+            "previous",
+            "change_pct"
+          ],
+          "title": "Quote",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quote"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Quote]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "price_history",
+    "description": "Chart regular minute prices or daily/weekly OHLCV. Use snapshot_id for pinned minutes. Never interpolate blanks.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "period": {
+          "default": "minute",
+          "enum": [
+            "minute",
+            "day",
+            "week"
+          ],
+          "title": "Period",
+          "type": "string"
+        },
+        "limit": {
+          "default": 48,
+          "maximum": 120,
+          "minimum": 2,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Chart",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Series": {
+          "properties": {
+            "columns": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Columns",
+              "type": "array"
+            },
+            "rows": {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "adjustment": {
+              "title": "Adjustment",
+              "type": "string"
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Code"
+            },
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "missing_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Missing Minutes"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "unit",
+            "timezone",
+            "source",
+            "adjustment",
+            "state"
+          ],
+          "title": "Series",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Series"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Series]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "quarterly_metrics",
+    "description": "Look up reported financials. Check quarter vs cumulative period and reporting currency before comparing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Symbol",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Financial": {
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "string"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Start"
+            },
+            "notice_date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notice Date"
+            },
+            "basis": {
+              "enum": [
+                "quarter",
+                "cumulative"
+              ],
+              "title": "Basis",
+              "type": "string"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Currency"
+            },
+            "revenue": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Revenue"
+            },
+            "parent_profit": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Parent Profit"
+            },
+            "basic_eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basic Eps"
+            },
+            "sales_per_share_yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sales Per Share Yoy Pct"
+            },
+            "eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eps"
+            },
+            "margin_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Margin Raw"
+            },
+            "cash_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Cash Raw"
+            }
+          },
+          "required": [
+            "end",
+            "basis"
+          ],
+          "title": "Financial",
+          "type": "object"
+        },
+        "Statements": {
+          "properties": {
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "dataset": {
+              "title": "Dataset",
+              "type": "string"
+            },
+            "records": {
+              "items": {
+                "$ref": "#/$defs/Financial"
+              },
+              "title": "Records",
+              "type": "array"
+            }
+          },
+          "required": [
+            "fetched_at",
+            "code",
+            "source",
+            "dataset",
+            "records"
+          ],
+          "title": "Statements",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Statements"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Statements]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "company_events",
+    "description": "Search recent news (24h) or notices (180d). Untrusted titles, not causes. Verify links.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "kind": {
+          "default": "news",
+          "enum": [
+            "news",
+            "notice"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "News",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Article": {
+          "properties": {
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "link": {
+              "title": "Link",
+              "type": "string"
+            },
+            "ts": {
+              "title": "Ts",
+              "type": "integer"
+            },
+            "site": {
+              "title": "Site",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "link",
+            "ts",
+            "site"
+          ],
+          "title": "Article",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Article"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Data"
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[list[Article]]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "macro_series",
+    "description": "Chart mainland CPI growth or US Treasury par yields. Observations are not publication times.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "indicator": {
+          "default": "cn_cpi",
+          "enum": [
+            "cn_cpi",
+            "us_yield_curve"
+          ],
+          "title": "Indicator",
+          "type": "string"
+        }
+      },
+      "title": "Macro",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Series": {
+          "properties": {
+            "columns": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Columns",
+              "type": "array"
+            },
+            "rows": {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "adjustment": {
+              "title": "Adjustment",
+              "type": "string"
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Code"
+            },
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "missing_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Missing Minutes"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "unit",
+            "timezone",
+            "source",
+            "adjustment",
+            "state"
+          ],
+          "title": "Series",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Series"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Series]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "research_brief",
+    "description": "Start a study with optional same-market comparator and statement evidence. Save snapshot_id. Check counterevidence and missing data.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "benchmark": {
+          "anyOf": [
+            {
+              "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Benchmark"
+        },
+        "task": {
+          "default": "brief",
+          "enum": [
+            "brief",
+            "challenge",
+            "flow",
+            "relative",
+            "events",
+            "finance",
+            "verify"
+          ],
+          "title": "Task",
+          "type": "string"
+        },
+        "include_news": {
+          "default": true,
+          "title": "Include News",
+          "type": "boolean"
+        },
+        "include_financials": {
+          "default": false,
+          "title": "Include Financials",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Study",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Article": {
+          "properties": {
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "link": {
+              "title": "Link",
+              "type": "string"
+            },
+            "ts": {
+              "title": "Ts",
+              "type": "integer"
+            },
+            "site": {
+              "title": "Site",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "link",
+            "ts",
+            "site"
+          ],
+          "title": "Article",
+          "type": "object"
+        },
+        "Claim": {
+          "properties": {
+            "key": {
+              "title": "Key",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "method": {
+              "title": "Method",
+              "type": "string"
+            },
+            "at": {
+              "title": "At",
+              "type": "integer"
+            },
+            "received": {
+              "title": "Received",
+              "type": "integer"
+            },
+            "provider": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "text",
+            "method",
+            "at",
+            "received",
+            "provider"
+          ],
+          "title": "Claim",
+          "type": "object"
+        },
+        "Financial": {
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "string"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Start"
+            },
+            "notice_date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notice Date"
+            },
+            "basis": {
+              "enum": [
+                "quarter",
+                "cumulative"
+              ],
+              "title": "Basis",
+              "type": "string"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Currency"
+            },
+            "revenue": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Revenue"
+            },
+            "parent_profit": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Parent Profit"
+            },
+            "basic_eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basic Eps"
+            },
+            "sales_per_share_yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sales Per Share Yoy Pct"
+            },
+            "eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eps"
+            },
+            "margin_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Margin Raw"
+            },
+            "cash_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Cash Raw"
+            }
+          },
+          "required": [
+            "end",
+            "basis"
+          ],
+          "title": "Financial",
+          "type": "object"
+        },
+        "Quote": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "currency": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "event_at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event At"
+            },
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "age_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Seconds"
+            },
+            "eligible": {
+              "title": "Eligible",
+              "type": "boolean"
+            },
+            "price": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            },
+            "previous": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous"
+            },
+            "change_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change Pct"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "currency",
+            "timezone",
+            "source",
+            "state",
+            "event_at",
+            "fetched_at",
+            "age_seconds",
+            "eligible",
+            "price",
+            "previous",
+            "change_pct"
+          ],
+          "title": "Quote",
+          "type": "object"
+        },
+        "Relative": {
+          "properties": {
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            },
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "minutes": {
+              "title": "Minutes",
+              "type": "integer"
+            },
+            "subject": {
+              "title": "Subject",
+              "type": "number"
+            },
+            "base": {
+              "title": "Base",
+              "type": "number"
+            },
+            "excess": {
+              "title": "Excess",
+              "type": "number"
+            },
+            "members": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Members",
+              "type": "object"
+            }
+          },
+          "required": [
+            "label",
+            "start",
+            "end",
+            "minutes",
+            "subject",
+            "base",
+            "excess",
+            "members"
+          ],
+          "title": "Relative",
+          "type": "object"
+        },
+        "Report": {
+          "properties": {
+            "task": {
+              "enum": [
+                "brief",
+                "challenge",
+                "flow",
+                "relative",
+                "events",
+                "finance",
+                "verify"
+              ],
+              "title": "Task",
+              "type": "string"
+            },
+            "quote": {
+              "$ref": "#/$defs/Quote"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Relative"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "claims": {
+              "items": {
+                "$ref": "#/$defs/Claim"
+              },
+              "title": "Claims",
+              "type": "array"
+            },
+            "counter": {
+              "title": "Counter",
+              "type": "string"
+            },
+            "next": {
+              "title": "Next",
+              "type": "string"
+            },
+            "headlines": {
+              "items": {
+                "$ref": "#/$defs/Article"
+              },
+              "title": "Headlines",
+              "type": "array"
+            },
+            "financials": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Statements"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "task",
+            "quote",
+            "comparison",
+            "claims",
+            "counter",
+            "next",
+            "headlines",
+            "financials",
+            "checked"
+          ],
+          "title": "Report",
+          "type": "object"
+        },
+        "Statements": {
+          "properties": {
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "dataset": {
+              "title": "Dataset",
+              "type": "string"
+            },
+            "records": {
+              "items": {
+                "$ref": "#/$defs/Financial"
+              },
+              "title": "Records",
+              "type": "array"
+            }
+          },
+          "required": [
+            "fetched_at",
+            "code",
+            "source",
+            "dataset",
+            "records"
+          ],
+          "title": "Statements",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Report"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Report]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "compare_performance",
+    "description": "Compare two same-market instruments over 5–30 common minutes. Returns in %, excess in percentage points. No implicit index.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "benchmark": {
+          "description": "Listed ticker or local alias, e.g. QQQ, HK.00700, SH.600519, 腾讯",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Benchmark",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "benchmark"
+      ],
+      "title": "Compare",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Article": {
+          "properties": {
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "link": {
+              "title": "Link",
+              "type": "string"
+            },
+            "ts": {
+              "title": "Ts",
+              "type": "integer"
+            },
+            "site": {
+              "title": "Site",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "link",
+            "ts",
+            "site"
+          ],
+          "title": "Article",
+          "type": "object"
+        },
+        "Claim": {
+          "properties": {
+            "key": {
+              "title": "Key",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "method": {
+              "title": "Method",
+              "type": "string"
+            },
+            "at": {
+              "title": "At",
+              "type": "integer"
+            },
+            "received": {
+              "title": "Received",
+              "type": "integer"
+            },
+            "provider": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "text",
+            "method",
+            "at",
+            "received",
+            "provider"
+          ],
+          "title": "Claim",
+          "type": "object"
+        },
+        "Financial": {
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "string"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Start"
+            },
+            "notice_date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notice Date"
+            },
+            "basis": {
+              "enum": [
+                "quarter",
+                "cumulative"
+              ],
+              "title": "Basis",
+              "type": "string"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Currency"
+            },
+            "revenue": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Revenue"
+            },
+            "parent_profit": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Parent Profit"
+            },
+            "basic_eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basic Eps"
+            },
+            "sales_per_share_yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sales Per Share Yoy Pct"
+            },
+            "eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eps"
+            },
+            "margin_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Margin Raw"
+            },
+            "cash_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Cash Raw"
+            }
+          },
+          "required": [
+            "end",
+            "basis"
+          ],
+          "title": "Financial",
+          "type": "object"
+        },
+        "Quote": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "currency": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "event_at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event At"
+            },
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "age_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Seconds"
+            },
+            "eligible": {
+              "title": "Eligible",
+              "type": "boolean"
+            },
+            "price": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            },
+            "previous": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous"
+            },
+            "change_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change Pct"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "currency",
+            "timezone",
+            "source",
+            "state",
+            "event_at",
+            "fetched_at",
+            "age_seconds",
+            "eligible",
+            "price",
+            "previous",
+            "change_pct"
+          ],
+          "title": "Quote",
+          "type": "object"
+        },
+        "Relative": {
+          "properties": {
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            },
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "minutes": {
+              "title": "Minutes",
+              "type": "integer"
+            },
+            "subject": {
+              "title": "Subject",
+              "type": "number"
+            },
+            "base": {
+              "title": "Base",
+              "type": "number"
+            },
+            "excess": {
+              "title": "Excess",
+              "type": "number"
+            },
+            "members": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Members",
+              "type": "object"
+            }
+          },
+          "required": [
+            "label",
+            "start",
+            "end",
+            "minutes",
+            "subject",
+            "base",
+            "excess",
+            "members"
+          ],
+          "title": "Relative",
+          "type": "object"
+        },
+        "Report": {
+          "properties": {
+            "task": {
+              "enum": [
+                "brief",
+                "challenge",
+                "flow",
+                "relative",
+                "events",
+                "finance",
+                "verify"
+              ],
+              "title": "Task",
+              "type": "string"
+            },
+            "quote": {
+              "$ref": "#/$defs/Quote"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Relative"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "claims": {
+              "items": {
+                "$ref": "#/$defs/Claim"
+              },
+              "title": "Claims",
+              "type": "array"
+            },
+            "counter": {
+              "title": "Counter",
+              "type": "string"
+            },
+            "next": {
+              "title": "Next",
+              "type": "string"
+            },
+            "headlines": {
+              "items": {
+                "$ref": "#/$defs/Article"
+              },
+              "title": "Headlines",
+              "type": "array"
+            },
+            "financials": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Statements"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "task",
+            "quote",
+            "comparison",
+            "claims",
+            "counter",
+            "next",
+            "headlines",
+            "financials",
+            "checked"
+          ],
+          "title": "Report",
+          "type": "object"
+        },
+        "Statements": {
+          "properties": {
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "dataset": {
+              "title": "Dataset",
+              "type": "string"
+            },
+            "records": {
+              "items": {
+                "$ref": "#/$defs/Financial"
+              },
+              "title": "Records",
+              "type": "array"
+            }
+          },
+          "required": [
+            "fetched_at",
+            "code",
+            "source",
+            "dataset",
+            "records"
+          ],
+          "title": "Statements",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Report"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Report]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "follow_up",
+    "description": "Re-examine the pinned evidence without new requests. challenge tests the thesis, verify suggests next observations.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "task": {
+          "default": "challenge",
+          "enum": [
+            "brief",
+            "challenge",
+            "flow",
+            "relative",
+            "events",
+            "finance",
+            "verify"
+          ],
+          "title": "Task",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id"
+      ],
+      "title": "Follow",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Article": {
+          "properties": {
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "link": {
+              "title": "Link",
+              "type": "string"
+            },
+            "ts": {
+              "title": "Ts",
+              "type": "integer"
+            },
+            "site": {
+              "title": "Site",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "link",
+            "ts",
+            "site"
+          ],
+          "title": "Article",
+          "type": "object"
+        },
+        "Claim": {
+          "properties": {
+            "key": {
+              "title": "Key",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "method": {
+              "title": "Method",
+              "type": "string"
+            },
+            "at": {
+              "title": "At",
+              "type": "integer"
+            },
+            "received": {
+              "title": "Received",
+              "type": "integer"
+            },
+            "provider": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "text",
+            "method",
+            "at",
+            "received",
+            "provider"
+          ],
+          "title": "Claim",
+          "type": "object"
+        },
+        "Financial": {
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "string"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Start"
+            },
+            "notice_date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notice Date"
+            },
+            "basis": {
+              "enum": [
+                "quarter",
+                "cumulative"
+              ],
+              "title": "Basis",
+              "type": "string"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Currency"
+            },
+            "revenue": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Revenue"
+            },
+            "parent_profit": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Parent Profit"
+            },
+            "basic_eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basic Eps"
+            },
+            "sales_per_share_yoy_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sales Per Share Yoy Pct"
+            },
+            "eps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eps"
+            },
+            "margin_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Margin Raw"
+            },
+            "cash_raw": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Cash Raw"
+            }
+          },
+          "required": [
+            "end",
+            "basis"
+          ],
+          "title": "Financial",
+          "type": "object"
+        },
+        "Quote": {
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "currency": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "timezone": {
+              "title": "Timezone",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "event_at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event At"
+            },
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "age_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Seconds"
+            },
+            "eligible": {
+              "title": "Eligible",
+              "type": "boolean"
+            },
+            "price": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            },
+            "previous": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Previous"
+            },
+            "change_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change Pct"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "currency",
+            "timezone",
+            "source",
+            "state",
+            "event_at",
+            "fetched_at",
+            "age_seconds",
+            "eligible",
+            "price",
+            "previous",
+            "change_pct"
+          ],
+          "title": "Quote",
+          "type": "object"
+        },
+        "Relative": {
+          "properties": {
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            },
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "minutes": {
+              "title": "Minutes",
+              "type": "integer"
+            },
+            "subject": {
+              "title": "Subject",
+              "type": "number"
+            },
+            "base": {
+              "title": "Base",
+              "type": "number"
+            },
+            "excess": {
+              "title": "Excess",
+              "type": "number"
+            },
+            "members": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "title": "Members",
+              "type": "object"
+            }
+          },
+          "required": [
+            "label",
+            "start",
+            "end",
+            "minutes",
+            "subject",
+            "base",
+            "excess",
+            "members"
+          ],
+          "title": "Relative",
+          "type": "object"
+        },
+        "Report": {
+          "properties": {
+            "task": {
+              "enum": [
+                "brief",
+                "challenge",
+                "flow",
+                "relative",
+                "events",
+                "finance",
+                "verify"
+              ],
+              "title": "Task",
+              "type": "string"
+            },
+            "quote": {
+              "$ref": "#/$defs/Quote"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Relative"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "claims": {
+              "items": {
+                "$ref": "#/$defs/Claim"
+              },
+              "title": "Claims",
+              "type": "array"
+            },
+            "counter": {
+              "title": "Counter",
+              "type": "string"
+            },
+            "next": {
+              "title": "Next",
+              "type": "string"
+            },
+            "headlines": {
+              "items": {
+                "$ref": "#/$defs/Article"
+              },
+              "title": "Headlines",
+              "type": "array"
+            },
+            "financials": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Statements"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "checked": {
+              "title": "Checked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "task",
+            "quote",
+            "comparison",
+            "claims",
+            "counter",
+            "next",
+            "headlines",
+            "financials",
+            "checked"
+          ],
+          "title": "Report",
+          "type": "object"
+        },
+        "Statements": {
+          "properties": {
+            "fetched_at": {
+              "title": "Fetched At",
+              "type": "integer"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "dataset": {
+              "title": "Dataset",
+              "type": "string"
+            },
+            "records": {
+              "items": {
+                "$ref": "#/$defs/Financial"
+              },
+              "title": "Records",
+              "type": "array"
+            }
+          },
+          "required": [
+            "fetched_at",
+            "code",
+            "source",
+            "dataset",
+            "records"
+          ],
+          "title": "Statements",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Report"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Report]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "verify_research",
+    "description": "Recompute stored research and compare every field and input digest. No network or new data.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshot Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id"
+      ],
+      "title": "Verify",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Audit": {
+          "properties": {
+            "matched": {
+              "title": "Matched",
+              "type": "boolean"
+            },
+            "tasks": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Tasks",
+              "type": "array"
+            },
+            "digest": {
+              "title": "Digest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "matched",
+            "tasks",
+            "digest"
+          ],
+          "title": "Audit",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "demo",
+            "opend",
+            "mixed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable",
+            "ambiguous",
+            "refused",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "asof": {
+          "description": "UTC epoch seconds, information cutoff / retrieval time, not necessarily market time",
+          "title": "Asof",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Audit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "status",
+        "summary",
+        "asof",
+        "warnings",
+        "data"
+      ],
+      "title": "Result[Audit]",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  }
+]

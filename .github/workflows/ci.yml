@@ -79,3 +79,12 @@ jobs:
       - run: python -m pip install -r requirements-remote.lock
       - run: python -m pip check
       - run: python -m unittest discover -s remote_tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Check hosted catalog, replay, isolation and upstream failure handling
+        run: |
+          python -m edge.catalog
+          git diff --exit-code -- edge/catalog.json
+          node edge/build.mjs
+          node --test edge/test.mjs

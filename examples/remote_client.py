@@ -27,8 +27,9 @@ async def probe(url, mode):
         await call("coverage")
         for code in ("QQQ", "HK.00700", "SH.600519", "SZ.300750"):
             quote = await call("market_snapshot", code=code)
-            if quote["data"]:
-                print(quote["data"]["source"], quote["data"]["state"], flush=True)
+            if not quote["data"]:
+                raise RuntimeError(f"No observation for {code}")
+            print(quote["data"]["source"], quote["data"]["state"], flush=True)
         r = await call(
             "research_brief", code="QQQ", benchmark="SPY", include_news=False
         )
@@ -53,7 +54,7 @@ async def main():
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8877/mcp"
     parsed = urlsplit(url)
     if (
-        parsed.path != "/mcp"
+        parsed.path not in ("/mcp", "/api/mcp")
         or parsed.username
         or parsed.password
         or parsed.query
@@ -65,7 +66,7 @@ async def main():
         )
     ):
         raise ValueError("Use a trusted HTTPS /mcp endpoint or local loopback")
-    for mode in ("auto", "legacy"):
+    for mode in ("2026-07-28", "legacy"):
         await probe(url, mode)
 
 

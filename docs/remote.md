@@ -1,14 +1,29 @@
 # TickerLight · Remote MCP
 
-**Deployment status** · The Streamable HTTP server is available in source. There is no verified public endpoint yet. The [sample configuration](../examples/mcp-remote.json) points to loopback for development. A hosted client only needs the operator’s verified HTTPS URL ending in `/mcp`. It does not install uv, Python, a database or hardware.
+## 直接接入 · Connect
 
-## 用户接入
+```text
+https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
+```
 
-当前已提供远程版代码和部署配置，尚无经过验证的公共服务地址。使用支持 Streamable HTTP 的客户端，选择添加远程 MCP，填入服务方提供的完整 HTTPS 地址（含 `/mcp`）。无需本机 OpenD、网页或掌机。配置文件型客户端可参照 [JSON 示例](../examples/mcp-remote.json)替换 url。示例里的 127.0.0.1 仅供开发测试。现有 [stdio 版本](mcp.md)继续可用。
+Choose **Streamable HTTP**, paste the complete URL and select **No authentication**. No server, login or API key required. The [JSON configuration](../examples/mcp-remote.json) is ready to use. The endpoint expects MCP POST requests. A browser GET may return 405. The [health endpoint](https://tickerlight-mcp.jimmywang000.chatgpt.site/healthz) checks service availability only.
+
+添加自定义远程 MCP，选择 Streamable HTTP，粘贴完整地址，认证选「无」。请保留 `/api/mcp`。独立的 `/mcp` 路径由托管平台管理，需要登录。服务无需本机 OpenD、网页或掌机。也可以继续用[本地版](mcp.md)。
 
 试问「比较 QQQ 与 SPY 最后一个共同交易窗口，找出反证，展示最近 30 个观测分钟，并基于同一份快照复算。」先检查 mode、status、warnings 和时区。未授权、延迟、休市和空数据必须明确区分。没有可比窗口时应拒绝推断。
 
-## 协议与数据
+## 云端实现与边界
+
+- [云端版源码](../edge/)使用 JavaScript Worker 运行 Streamable HTTP，与 Python 版共用 11 个工具的输入和输出结构。支持 2026-07-28 的发现请求和 2025-11-25 的初始化与会话。用官方 Python 客户端验证。两套实现的研究文案和细节可能不同。
+- 只读查询美股、港股与沪深 A 股。公开来源包括腾讯财经、东方财富和富途新闻搜索。日线和周线在主源不可用时会尝试 Yahoo Finance，按整段序列切换。请核对 source 和 adjustment，勿混用复权口径。云端不访问本机或账户。数据可能延迟，检索结果可能不完整。检查 `state`、`event_at`、`source` 和 `warnings`。交易时段按常规时钟估计，未纳入完整节假日和提前收市日历。没有数据时不会用模拟价格补齐。标题来自第三方，应回到原文核实。
+- 相对收益按最近连续 5 至 30 分钟的共同窗口计算，交易中断与缺失不插值。历史日线最多取 250 个交易日再聚合周线。研究只提供证据和反证提示，不做预测或交易。
+- 不要传入账户或隐私信息。云端只在数据库保存临时会话标记和研究证据。快照最多可读 10 分钟，旧版会话 30 分钟，容量淘汰可能提前失效。过期行在后续写入时清理。旧版快照与会话绑定。新版匿名访问依赖随机的 `snapshot_id`，持有者可在有效期内复查该次研究，请勿公开。平台可能保留访问元数据。
+- 每次请求上限 16 KiB。每个运行实例每分钟最多 360 个请求，其中需要访问外部数据的工具调用最多 72 次。限额可能由多个用户共享。服务不承诺行情实时性或持续可用性。开源许可只涵盖代码。
+- [服务源码与本地测试](../edge/README.md) · [官方客户端验收脚本](../examples/remote_client.py)。
+
+## 可选的 Python 自托管版
+
+以下限制和配置仅适用于 Python 服务。使用上面的公共地址时可以跳过本节。
 
 - 同一条 `/mcp` 路由使用[官方 Python SDK](https://github.com/modelcontextprotocol/python-sdk) 2.3.0。按 [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) 支持 server/discover 和逐请求版本元数据，也支持 [2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) 的 initialize、通知、Mcp-Session-Id 和 DELETE。传输由 SDK 校验和处理。GET /healthz 只返回进程存活状态。
 - [11 个工具及输出结构](mcp.md#工具清单)与本地版共享。远程进程固定为 public，不能选择本机网关、账户、私有文件或任意 URL。不会读取自选、交易或下单。没有模拟回退。按需访问腾讯财经行情和历史、东方财富财务及宏观、富途公开新闻与公告搜索。搜索标题只是线索，不作因果证明。数据可能延迟、受区域和频率限制或变更。代码的 MIT 许可不授予行情再分发权，托管方须先确认公开服务的使用许可。
@@ -31,8 +46,8 @@ output/http/bin/python -m tickerlight.remote
 
 默认只监听 127.0.0.1:8877。自行托管时，在可信 HTTPS 反向代理后设置 TICKERLIGHT_HOST 为准确的外部域名（不含协议、端口、路径）。设置该值会让服务监听所有接口，必须在网络层限制直连，只允许代理透传固定 Host。不要在个人电脑上把开发端口开放给公网。
 
-在另一个终端执行以下命令，通过官方客户端分别验证两个协议版本。脚本使用公开标的，不发送凭据或保存行情。CI 仅使用合成上游和真实 TCP 做确定性测试。公开 URL 上线前，还应从外部运行下面的脚本并附上实际 HTTPS 地址作为唯一参数，验证域名、工具发现、行情可达性、追问和复算。若 QQQ 与 SPY 没有同时可用的分钟数据，校验会报错，不能把健康检查通过当成行情验证成功。
+在另一个终端执行以下命令，通过官方客户端分别验证两个协议版本。脚本使用公开标的，不发送凭据或保存行情。CI 仅使用合成上游和真实 TCP 做确定性测试。下方脚本验证云端的工具发现、行情可达性、追问和复算。省略地址则测试本机。若 QQQ 与 SPY 没有同时可用的分钟数据，校验会报错，不能把健康检查通过当成行情验证成功。
 
 ```sh
-output/http/bin/python examples/remote_client.py
+output/http/bin/python examples/remote_client.py https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
 ```

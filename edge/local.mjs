@@ -1,0 +1,43 @@
+import api from "./dist.mjs";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+export function memory() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(
+    readFileSync(
+      new URL("./drizzle/0000_sessions.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  return {
+    prepare(sql) {
+      return {
+        run: () => db.prepare(sql).run(),
+        bind(...args) {
+          const stmt = db.prepare(sql);
+          return {
+            run: () => stmt.run(...args),
+            first: () => stmt.get(...args),
+          };
+        },
+      };
+    },
+    batch(items) {
+      return items.map((x) => x.run());
+    },
+  };
+}
+if (process.argv[2] === "serve") {
+  const DB = memory();
+  createServer(async (req, res) => {
+    const req2 = new Request("http://127.0.0.1:8899" + req.url, {
+      method: req.method,
+      headers: req.headers,
+      ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
+    });
+    const r = await api.fetch(req2, { DB });
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    res.end(Buffer.from(await r.arrayBuffer()));
+  }).listen(8899, "127.0.0.1", () => console.log("listening"));
+}

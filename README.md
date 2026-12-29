@@ -2,7 +2,15 @@
 
 ## 让 Agent 直接查行情和做研究
 
-[远程 MCP · Streamable HTTP](docs/remote.md) 已支持 2026-07-28 和 2025-11-25 两种协议。维护者可用免费单实例模板部署。当前没有已验证的公共端点。
+**[远程 MCP](docs/remote.md) · 直接连接**　选择 Streamable HTTP，粘贴下方地址。无需密钥、部署或本地软件。
+
+```text
+https://tickerlight-mcp.jimmywang000.chatgpt.site/api/mcp
+```
+
+[远程配置](examples/mcp-remote.json) · 11 个只读工具。试问「比较 QQQ 和 SPY 最近共同交易时段的表现，给出反证并复算。」公开数据可能延迟。
+
+### 可选本机接入
 
 **[TickerLight MCP](docs/mcp.md)** 提供 11 个只读工具。复制[客户端配置](examples/mcp.json)即可接入。无需运行网页、接掌机或配置模型。默认用公开行情，可选本机 OpenD。安装 uv 和 Git 后，用一条命令验证研究、反证和复算。
 
