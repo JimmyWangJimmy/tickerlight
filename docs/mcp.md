@@ -92,3 +92,5 @@ python3.12 -m venv .venv
 ```
 
 [示例客户端](../examples/mcp_client.py)读取随附 JSON，通过 uvx 拉起 GitHub 版本。运行 `.venv/bin/python examples/mcp_client.py`，或加 `--demo`。CI 使用已安装包和两个独立子进程，检查初始化、工具发现、所有输入输出模式、合成报价、比较、追问、篡改、进程隔离与拒答。CI 不依赖行情权限，不评价模型能力。实盘可复查美股 QQQ、港股 00700、沪市 600519、深市 300750。外部接口可变，实测只能证明当次可用。
+
+在公开仓库的 main 分支，CI 还会在没有检出工作区的 Linux 运行器中，通过 uvx 从当前提交的公开 Git URL 安装，执行离线 MCP 往返。它验证分发路径，不向行情方发请求。
