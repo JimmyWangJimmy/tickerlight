@@ -1,0 +1,24 @@
+name: Industry data
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['industry/**', '.github/workflows/industry.yml']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check upstream table formats
+        run: python3 industry/sources.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-checks
+          path: report/
+          retention-days: 2
