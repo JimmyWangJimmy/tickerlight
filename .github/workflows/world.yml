@@ -1,0 +1,80 @@
+name: World data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 4 * * *'
+  push:
+    branches: [main, industry-validation]
+    paths: ['world/**', '.github/workflows/world.yml']
+permissions:
+  contents: read
+concurrency:
+  group: global-data-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the last verified release
+        run: |
+          set -euo pipefail
+          prior=$(git ls-remote --heads origin refs/heads/global-data)
+          if [[ -n "$prior" ]]; then
+            git fetch --depth=1 origin refs/heads/global-data
+            mkdir previous
+            git archive FETCH_HEAD | tar -x -C previous
+          fi
+      - run: python3 -m pip install pycountry==24.6.1
+      - name: Validate dimensions and retain failed sources
+        run: |
+          python3 -m unittest discover -s world
+          python3 world/sources.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: global-indicators
+          path: report/
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: global-indicators
+          path: report
+      - name: Publish only the normalized global tables
+        run: |
+          set -euo pipefail
+          branch=refs/heads/global-data
+          prior=$(git ls-remote --heads origin "$branch")
+          parents=()
+          if [[ -n "$prior" ]]; then
+            git fetch --depth=1 origin "$branch"
+            parents=(-p FETCH_HEAD)
+          fi
+          python3 -c 'import json,glob,ast,pathlib; assert len(glob.glob("report/*.json")) > 80'
+          tree=$(for file in report/*.json; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$file")" "${file##*/}"
+          done | git mktree)
+          commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" "${parents[@]}" -m "Refresh verified global statistics")
+          git push origin "$commit:$branch"
+  quality:
+    needs: sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: global-indicators
+          path: report
+      - name: Flag any sources retained from the prior edition
+        run: |
+          cat report/status.json
+          jq -e 'length == 0' report/status.json
