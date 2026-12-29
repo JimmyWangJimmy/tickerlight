@@ -182,7 +182,7 @@ class Session:
             and rt.desk.context is self.ctx
             and rt.e.cfg["source"] == self.mode
             and (self.epoch is None or rt.voice.epoch == self.epoch)
-            and (self.epoch is not None or rt.voice.stage in ("idle", "off", "error")),
+            and (self.epoch is not None or rt.voice.stage in ("idle", "quiet", "off", "error")),
             "话题已切换，停止本次研究",
         )
         if self.registry is REGISTRY:

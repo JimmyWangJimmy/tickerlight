@@ -62,6 +62,9 @@ class RadarTests(unittest.TestCase):
         self.fire()
         self.assertEqual(self.rt.desk.active["key"], "RAD")
         self.assertTrue(self.rt.desk.active["auto"])
+        token = self.rt.desk.active["review"]
+        self.assertIn(token, self.rt.journal.packets)
+        self.assertEqual(self.rt.journal.packets[token]["asof"], self.t)
         self.scan(quote(self.t + 60))
         self.assertEqual(len(self.r.items), 1)
         self.assertFalse(self.rt.e.cfg["log"])

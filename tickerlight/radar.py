@@ -389,6 +389,7 @@ class Radar:
                 }
                 vs = r["series"]
                 d["plot"] = [p for t, p in vs[:: max(1, len(vs) // 68)]] + [vs[-1][1]]
+                d["review"] = r.get("review")
                 d["news"] = r["refs"][0]["title"] if r["refs"] else ""
                 rows.append(d)
             cfg = self.rt.e.cfg
@@ -573,6 +574,12 @@ class Radar:
         if not ranked:
             return
         new = sorted(ranked.values(), key=lambda x: -x["score"])
+        # Stash the facts available at discovery. Later news/price changes
+        # must not rewrite the evidence for a follow-up on that observation.
+        packet = rt.journal.capture(s)
+        token = rt.journal.keep(packet)
+        for observation in new:
+            observation["review"] = token
         self.items = (new + self.items)[:24]
         r = new[0]
         idle = (
@@ -715,6 +722,9 @@ class Radar:
             {},
             question,
             report=r["id"],
+            review=r.get("review")
+            if r.get("review") in self.rt.journal.packets
+            else None,
             auto=auto,
             next=buttons,
         )

@@ -19,7 +19,9 @@ jobs:
       - run: npm ci --prefix pi --ignore-scripts
       - run: node --check web/terminal.js
       - run: node --check web/workspace.js
+      - run: node --check web/today.js
       - run: make setup test
+      - run: .venv/bin/python -m tickerlight.lab benchmark
       - run: node --check web/app.js
       - run: .venv/bin/python -m pip install platformio==6.1.18
       - run: make firmware

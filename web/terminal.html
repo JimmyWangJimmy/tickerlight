@@ -6,9 +6,11 @@
   <link rel="icon" href="/logo.svg" />
   <link rel="stylesheet" href="/terminal.css" />
   <link rel="stylesheet" href="/workspace.css" />
+  <link rel="stylesheet" href="/today.css" />
+  <script src="/today.js" defer></script>
   <script src="/workspace.js" defer></script>
   <script src="/terminal.js" defer></script>
-  <body data-pane="desk">
+  <body data-pane="today">
     <header class="mast">
       <div class="wrap">
         <a class="logo" href="/terminal"
@@ -23,8 +25,9 @@
           >TickerLight <span>OS</span></a
         >
         <nav aria-label="切换工作区" id="tabs">
+          <button data-a="pane:today" aria-current="page">今日研究</button>
+          <button data-a="pane:desk">自选行情</button>
           <button data-a="pane:device">掌机体验</button
-          ><button data-a="pane:desk" aria-current="page">桌面控制台</button
           ><button data-a="pane:pro">专业视图</button>
         </nav>
         <div class="row utilities">
@@ -34,6 +37,58 @@
       </div>
     </header>
     <div class="wrap">
+      <section id="today" aria-label="今日研究">
+        <div class="bar day-head">
+          <div class="row">
+            <h1>今日研究</h1>
+            <span id="day-date">正在核对来源…</span>
+          </div>
+          <div class="row">
+            <button id="day-source" data-a="source"></button
+            ><button class="box" data-a="inbox" id="day-radar">主动观察</button
+            ><button data-study="refresh" class="box">↻ 更新</button>
+          </div>
+        </div>
+        <div class="day-grid">
+          <aside class="day-watch">
+            <div class="bar">
+              <h2>关注顺序</h2>
+              <button data-study="method">如何排序</button>
+            </div>
+            <div id="day-list"></div>
+            <div id="day-activity"></div>
+          </aside>
+          <section class="day-story">
+            <div id="day-cover"></div>
+            <div id="day-chart-title"></div>
+            <div
+              id="day-plot"
+              role="group"
+              tabindex="0"
+              aria-label="滚动五分钟涨跌与成交量，左右键看读数"
+            ></div>
+            <div id="day-metrics"></div>
+            <div id="day-verdict"></div>
+            <div id="day-thread" aria-live="polite"></div>
+            <form id="day-form">
+              <input
+                id="day-query"
+                autocomplete="off"
+                maxlength="500"
+                aria-label="追问这份研究"
+                placeholder="追问这份研究…"
+                required
+              /><button class="solid">追问 ↑</button>
+            </form>
+            <div class="bar day-prompts">
+              <button data-study="challenge">有什么反证？</button
+              ><button data-study="flow">量能支持吗？</button
+              ><button data-study="verify">下一步看什么？</button>
+            </div>
+          </section>
+          <aside id="day-facts"></aside>
+        </div>
+      </section>
       <div id="deskbar" class="bar">
         <div class="row">
           <h1>自选行情</h1>

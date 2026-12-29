@@ -259,6 +259,9 @@ class Dialogue:
                 proposal = self.rt.hand.offer(text)
                 if proposal:
                     return dict(proposal, text=text)
+            review = self.rt.journal.ask(text, self.model, epoch)
+            if review:
+                return dict(review, text=text)
             pi = research_session(self.rt, self.model, text, epoch)
             if pi:
                 try:

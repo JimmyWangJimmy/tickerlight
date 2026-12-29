@@ -83,9 +83,11 @@ def financials(code, python=sys.executable):
         timeout=22,
     )
     for line in proc.stdout.splitlines():
+        if line == "TL_DENIED":
+            raise PermissionError("财务数据未授权")
         if line.startswith("TL_REPORT "):
             return json.loads(line[10:])
-    return []
+    raise RuntimeError("财务接口未返回")
 
 
 if __name__ == "__main__":
@@ -97,7 +99,12 @@ if __name__ == "__main__":
         ret, data = context.get_financials_statements(
             code[:2].upper() + "." + code[2:], statement_type=4, financial_type=9, num=6
         )
-        if not ret:
+        if ret:
+            from .opend import explain, DENIED
+
+            if explain(data) == DENIED:
+                print("TL_DENIED", flush=True)
+        else:
             print("TL_REPORT " + json.dumps(reports(data), allow_nan=False), flush=True)
     finally:
         context.close()

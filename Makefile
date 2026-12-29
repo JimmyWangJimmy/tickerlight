@@ -1,7 +1,7 @@
 PYTHON ?= python3
 PY := .venv/bin/python
 
-.PHONY: setup run test firmware
+.PHONY: setup run test firmware benchmark
 setup:
 	$(PYTHON) -m venv .venv
 	$(PY) -m pip install -r requirements.txt
@@ -19,3 +19,6 @@ test:
 
 firmware:
 	$(PY) -m platformio run -d firmware
+
+benchmark:
+	$(PY) -m tickerlight.lab benchmark

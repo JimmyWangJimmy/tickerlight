@@ -912,6 +912,7 @@ class Terminal:
         self.headlines = {}
         self.fin = {}
         self.intraday = {}
+        self.receipts = {}
         self.proxies = {}
         self.rates = []
         self.offset = 0
@@ -1184,11 +1185,25 @@ class Terminal:
                     due["fin", c] = now + 900
                     try:
                         f = research.financials(c, self.rt.opend_python)
-                        if f:
+                        status = "ok" if f else "empty"
+                    except PermissionError:
+                        status = "denied"
+                    except (
+                        ValueError,
+                        OSError,
+                        RuntimeError,
+                        subprocess.SubprocessError,
+                    ):
+                        status = "failed"
+                    with self.rt.lock:
+                        info = self.receipts.setdefault(c, {})
+                        info["finance"] = [int(time.time()), status]
+                        if status == "ok":
                             self.fin[c] = f
+                            info["fin"] = int(time.time())
                             due["fin", c] = now + 21600
-                    except (ValueError, OSError, RuntimeError, TimeoutError):
-                        pass
+                        elif status == "denied":
+                            self.fin.pop(c, None)
                 if provider != "demo":
                     with self.rt.lock:
                         candidates = list(dict.fromkeys([c, *e.cfg["watch"]]))
@@ -1202,8 +1217,14 @@ class Terminal:
                         due[target] = now + 240
                         data, ok = self.news.lookup(target, name, limit=10)
                         with self.rt.lock:
-                            if ok and data and target in e.cfg["watch"]:
-                                self.headlines[target] = data
+                            self.receipts.setdefault(target, {})["news"] = [
+                                int(time.time()),
+                                "ok" if ok and data else "empty" if ok else "failed",
+                            ]
+                            if ok and target in e.cfg["watch"]:
+                                self.headlines[target] = [
+                                    dict(x, received_at=int(time.time())) for x in data
+                                ]
                 if now >= rates and provider != "demo":
                     rates = now + 3600
                     self.rates = research.treasury()
@@ -1303,6 +1324,7 @@ class Terminal:
                     ):
                         continue
                     self.intraday[src, c] = kind, values
+                    self.receipts.setdefault(c, {})["tape"] = int(time.time())
                     if (
                         c in request
                         and request[c][0][2]

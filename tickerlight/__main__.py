@@ -75,6 +75,9 @@ class Runtime:
         self.edge = Edge(self)
         self.radar = Radar(self, path)
         self.hand = Handheld(self)
+        from .journal import Journal
+
+        self.journal = Journal(self)
 
     def notify(self, item):
         if self.e.cfg["notify"]:
@@ -132,6 +135,7 @@ class Runtime:
             # Temporary quote failures must not evict a healthy minute cache.
             snapshot = {c: saved[c] for c in codes if c in saved and c not in batch}
             for c, q in batch.items():
+                q["received_at"] = int(time.time())
                 key = market.provider(mode, c), c
                 cached = old.get(c) or saved.get(c)
                 if not isinstance(cached, dict):
@@ -388,6 +392,8 @@ class Runtime:
 
     def action(self, op, data):
         check(isinstance(data, dict))
+        if op == "research":
+            return self.journal.report(data)
         if op == "wifi":
             check(
                 self.want and self.voice.stage in ("idle", "quiet", "off", "error"),
@@ -423,6 +429,7 @@ class Runtime:
                 proposal = self.hand.offer(text)
             result = (
                 proposal
+                or self.journal.ask(text)
                 or self.edge.ask(text)
                 or self.lookup.request(text)
                 or self.desk.request(text)
@@ -522,6 +529,7 @@ class Runtime:
                     self.terminal.offset = 0
                     self.terminal.zoom = False
                 if op in ("add", "source", "remove"):
+                    self.journal.clear()
                     self.edge.last = None
                     self.radar.since.clear()
                     self.generation += 1
@@ -566,6 +574,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(rt.wifi.view(rt.e.device))
         if self.path == "/api/state":
             return self.reply(self.server.runtime.view())
+        if self.path == "/api/research":
+            return self.reply(self.server.runtime.journal.report({}))
+        if self.path.startswith("/api/observations/"):
+            try:
+                return self.reply(
+                    self.server.runtime.journal.resolve(self.path.split("/")[-1])
+                )
+            except ValueError:
+                return self.reply({"error": "快照不可用"}, 404)
         if self.path == "/api/terminal":
             return self.reply(self.server.runtime.terminal.view())
         if self.path.partition("?")[0] == "/api/lcd":
@@ -590,6 +607,8 @@ class Handler(BaseHTTPRequestHandler):
             "/wifi": ("wifi.html", "text/html"),
             "/wifi.js": ("wifi.js", "text/javascript"),
             "/terminal": ("terminal.html", "text/html"),
+            "/today.js": ("today.js", "text/javascript"),
+            "/today.css": ("today.css", "text/css"),
             "/workspace.js": ("workspace.js", "text/javascript"),
             "/workspace.css": ("workspace.css", "text/css"),
             "/terminal.js": ("terminal.js", "text/javascript"),

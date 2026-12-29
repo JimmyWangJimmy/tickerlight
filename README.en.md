@@ -2,7 +2,13 @@
 
 **TickerLight OS for Cardputer-Adv** combines a handheld quote display with a host-side research workspace. The [desktop](http://127.0.0.1:8781/terminal) works on synthetic replay without hardware. [Mobile layout](docs/terminal-mobile.png) · [Handheld screenshot](docs/handheld.png).
 
-![Terminal running on synthetic quotes and example reminders](docs/terminal.png)
+[Today](http://127.0.0.1:8781/terminal#today) surfaces a change, the evidence against it and what to check next. In this synthetic example the stock gained 2.93% since the previous close, yet average volume over the last five completed minutes was only 56% of the preceding twenty-minute average. Inspect the evidence, challenge the reading or send a short version to the handheld.
+
+![Today on synthetic replay](docs/today.png)
+
+[Research harness and API](docs/research.md) · [Mobile](docs/today-mobile.png) · [Handheld](docs/today-handheld.png) · [Quote workspace](docs/terminal.png)
+
+After setup, run `make benchmark` for 30 offline checks and `.venv/bin/python -m tickerlight.lab demo --code NVDA --task challenge` for a counterargument. No feed, account, model or hardware required. The UI and research answers are in Chinese.
 
 In the [desktop workspace](http://127.0.0.1:8781/terminal#desk), hover, touch or focus the chart and use the arrow keys to inspect price and volume. The [handheld workspace](http://127.0.0.1:8781/terminal#device) mirrors the local screen. Its keys send real navigation actions, while the on-screen G0 opens a text prompt and never records audio. The [professional workspace](http://127.0.0.1:8781/terminal#pro) contains the customizable chart grid.
 

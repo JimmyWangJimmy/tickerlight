@@ -1,6 +1,6 @@
 "use strict";
 // The desktop plot is independent of the device's current page.
-let pane = "desk",
+let pane = "today",
   period = "live",
   series = null,
   chartRequest = 0,
@@ -51,6 +51,7 @@ function setPane(next) {
     );
   if (next !== "pro") focus = "";
   if (data) workspace(data);
+  if (next === "today" && data) today.load();
   window.scrollTo(0, 0);
 }
 function revealChat() {
@@ -275,6 +276,7 @@ function workspace(s) {
   );
   if (pane === "device") renderDevice(s, url);
   if (pane === "desk") renderChart();
+  if (pane === "today") today.tick(s);
 }
 async function choosePeriod(value) {
   const token = ++chartRequest,
@@ -904,6 +906,11 @@ function workspaceKey(k, e) {
     keyAction(k);
     return true;
   }
+  if (pane === "today" && ["a", "d", "enter"].includes(k)) {
+    e.preventDefault();
+    today.key(k);
+    return true;
+  }
   if (pane !== "desk") return false;
   if (k === "a" || k === "d") {
     const i = data.rows.indexOf(current());
@@ -1269,7 +1276,7 @@ async function workstationAction(op, v) {
 }
 function followHash() {
   const next = location.hash.slice(1);
-  if (["desk", "device", "pro"].includes(next)) setPane(next);
+  if (["today", "desk", "device", "pro"].includes(next)) setPane(next);
 }
 window.addEventListener("hashchange", followHash);
 document.addEventListener("DOMContentLoaded", () => {

@@ -1,6 +1,14 @@
 # TickerLight OS · 掌上投资终端
 
-**一眼看走势，按住问变化，确认后再提醒。**
+**今天，自选里哪件事值得再看一眼？**
+
+打开[今日研究](http://127.0.0.1:8781/terminal#today)，先看变化，再看哪里说不通。图里的合成样本涨了 2.93%，但近 5 分钟均量只有此前 20 分钟的 56%。点「研究依据」核对时间、公式和对照标的，追问「有什么反证」，或把摘要送到掌机。
+
+![今日研究 · 合成回放](docs/today.png)
+
+[研究 Harness 与数据接口](docs/research.md) · [手机](docs/today-mobile.png) · [掌机摘要](docs/today-handheld.png) · [合成数据](benchmarks/demo.json)
+
+完成下方安装后，运行 `make benchmark` 离线复测 30 个场景。运行 `.venv/bin/python -m tickerlight.lab demo --code NVDA --task challenge` 查看反证。无需行情账户、模型或硬件。
 
 [English](README.en.md) · [硬件与恢复](docs/board.md) · [数据与规则](docs/design.md) · [参与开发](CONTRIBUTING.md)
 
@@ -8,7 +16,7 @@
 
 在本机跟踪美股、港股和沪深 A 股，设置价格异动、重要日程与新闻关键词。网页可以独立使用。接上 M5Stack Stamp-S3A 后，桌面上的一颗灯就能提示你何时回来看看。
 
-![TickerLight OS 桌面终端，使用合成回放和示例规则](docs/terminal.png)
+[自选行情大图](docs/terminal.png)
 
 [掌机体验截图](docs/handheld.png) · [手机布局](docs/terminal-mobile.png) · [掌机键位和数据口径](docs/terminal.md) · [配对 Wi-Fi](docs/wifi.md) · [验收清单](docs/acceptance.md)
 
