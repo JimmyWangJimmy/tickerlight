@@ -735,6 +735,398 @@
       "M",
       "Hydro",
       "ember"
+    ],
+    "reported_exports": [
+      "自主申报贸易",
+      "对全球出口",
+      "USD",
+      "M",
+      "X",
+      "oecd"
+    ],
+    "reported_imports": [
+      "自主申报贸易",
+      "从全球进口",
+      "USD",
+      "M",
+      "M",
+      "oecd"
+    ],
+    "reported_balance": [
+      "自主申报贸易",
+      "货物贸易差额",
+      "USD",
+      "M",
+      "X−M",
+      "oecd"
+    ],
+    "tw_sales": [
+      "企业经营",
+      "上市公司月营收",
+      "千新台币",
+      "M",
+      "t187ap05_L",
+      "twse"
+    ],
+    "tw_ytd": [
+      "企业经营",
+      "年初至今累计营收",
+      "千新台币",
+      "M",
+      "t187ap05_L",
+      "twse"
+    ],
+    "corn_production": [
+      "供需与库存",
+      "玉米 · 产量",
+      "千吨",
+      "Y",
+      "Corn / 028",
+      "psd"
+    ],
+    "corn_use": [
+      "供需与库存",
+      "玉米 · 国内消费",
+      "千吨",
+      "Y",
+      "Corn / 125",
+      "psd"
+    ],
+    "corn_stocks": [
+      "供需与库存",
+      "玉米 · 期末库存",
+      "千吨",
+      "Y",
+      "Corn / 176",
+      "psd"
+    ],
+    "corn_imports": [
+      "供需与库存",
+      "玉米 · 进口量",
+      "千吨",
+      "Y",
+      "Corn / 057",
+      "psd"
+    ],
+    "corn_exports": [
+      "供需与库存",
+      "玉米 · 出口量",
+      "千吨",
+      "Y",
+      "Corn / 088",
+      "psd"
+    ],
+    "wheat_production": [
+      "供需与库存",
+      "小麦 · 产量",
+      "千吨",
+      "Y",
+      "Wheat / 028",
+      "psd"
+    ],
+    "wheat_use": [
+      "供需与库存",
+      "小麦 · 国内消费",
+      "千吨",
+      "Y",
+      "Wheat / 125",
+      "psd"
+    ],
+    "wheat_stocks": [
+      "供需与库存",
+      "小麦 · 期末库存",
+      "千吨",
+      "Y",
+      "Wheat / 176",
+      "psd"
+    ],
+    "wheat_imports": [
+      "供需与库存",
+      "小麦 · 进口量",
+      "千吨",
+      "Y",
+      "Wheat / 057",
+      "psd"
+    ],
+    "wheat_exports": [
+      "供需与库存",
+      "小麦 · 出口量",
+      "千吨",
+      "Y",
+      "Wheat / 088",
+      "psd"
+    ],
+    "rice_production": [
+      "供需与库存",
+      "大米 · 产量",
+      "千吨",
+      "Y",
+      "Rice, Milled / 028",
+      "psd"
+    ],
+    "rice_use": [
+      "供需与库存",
+      "大米 · 国内消费",
+      "千吨",
+      "Y",
+      "Rice, Milled / 125",
+      "psd"
+    ],
+    "rice_stocks": [
+      "供需与库存",
+      "大米 · 期末库存",
+      "千吨",
+      "Y",
+      "Rice, Milled / 176",
+      "psd"
+    ],
+    "rice_imports": [
+      "供需与库存",
+      "大米 · 进口量",
+      "千吨",
+      "Y",
+      "Rice, Milled / 057",
+      "psd"
+    ],
+    "rice_exports": [
+      "供需与库存",
+      "大米 · 出口量",
+      "千吨",
+      "Y",
+      "Rice, Milled / 088",
+      "psd"
+    ],
+    "barley_production": [
+      "供需与库存",
+      "大麦 · 产量",
+      "千吨",
+      "Y",
+      "Barley / 028",
+      "psd"
+    ],
+    "barley_use": [
+      "供需与库存",
+      "大麦 · 国内消费",
+      "千吨",
+      "Y",
+      "Barley / 125",
+      "psd"
+    ],
+    "barley_stocks": [
+      "供需与库存",
+      "大麦 · 期末库存",
+      "千吨",
+      "Y",
+      "Barley / 176",
+      "psd"
+    ],
+    "barley_imports": [
+      "供需与库存",
+      "大麦 · 进口量",
+      "千吨",
+      "Y",
+      "Barley / 057",
+      "psd"
+    ],
+    "barley_exports": [
+      "供需与库存",
+      "大麦 · 出口量",
+      "千吨",
+      "Y",
+      "Barley / 088",
+      "psd"
+    ],
+    "soy_production": [
+      "供需与库存",
+      "大豆 · 产量",
+      "千吨",
+      "Y",
+      "Oilseed, Soybean / 028",
+      "psd"
+    ],
+    "soy_use": [
+      "供需与库存",
+      "大豆 · 国内消费",
+      "千吨",
+      "Y",
+      "Oilseed, Soybean / 125",
+      "psd"
+    ],
+    "soy_stocks": [
+      "供需与库存",
+      "大豆 · 期末库存",
+      "千吨",
+      "Y",
+      "Oilseed, Soybean / 176",
+      "psd"
+    ],
+    "soy_imports": [
+      "供需与库存",
+      "大豆 · 进口量",
+      "千吨",
+      "Y",
+      "Oilseed, Soybean / 057",
+      "psd"
+    ],
+    "soy_exports": [
+      "供需与库存",
+      "大豆 · 出口量",
+      "千吨",
+      "Y",
+      "Oilseed, Soybean / 088",
+      "psd"
+    ],
+    "rapeseed_production": [
+      "供需与库存",
+      "油菜籽 · 产量",
+      "千吨",
+      "Y",
+      "Oilseed, Rapeseed / 028",
+      "psd"
+    ],
+    "rapeseed_use": [
+      "供需与库存",
+      "油菜籽 · 国内消费",
+      "千吨",
+      "Y",
+      "Oilseed, Rapeseed / 125",
+      "psd"
+    ],
+    "rapeseed_stocks": [
+      "供需与库存",
+      "油菜籽 · 期末库存",
+      "千吨",
+      "Y",
+      "Oilseed, Rapeseed / 176",
+      "psd"
+    ],
+    "rapeseed_imports": [
+      "供需与库存",
+      "油菜籽 · 进口量",
+      "千吨",
+      "Y",
+      "Oilseed, Rapeseed / 057",
+      "psd"
+    ],
+    "rapeseed_exports": [
+      "供需与库存",
+      "油菜籽 · 出口量",
+      "千吨",
+      "Y",
+      "Oilseed, Rapeseed / 088",
+      "psd"
+    ],
+    "soymeal_production": [
+      "供需与库存",
+      "豆粕 · 产量",
+      "千吨",
+      "Y",
+      "Meal, Soybean / 028",
+      "psd"
+    ],
+    "soymeal_use": [
+      "供需与库存",
+      "豆粕 · 国内消费",
+      "千吨",
+      "Y",
+      "Meal, Soybean / 125",
+      "psd"
+    ],
+    "soymeal_stocks": [
+      "供需与库存",
+      "豆粕 · 期末库存",
+      "千吨",
+      "Y",
+      "Meal, Soybean / 176",
+      "psd"
+    ],
+    "soymeal_imports": [
+      "供需与库存",
+      "豆粕 · 进口量",
+      "千吨",
+      "Y",
+      "Meal, Soybean / 057",
+      "psd"
+    ],
+    "soymeal_exports": [
+      "供需与库存",
+      "豆粕 · 出口量",
+      "千吨",
+      "Y",
+      "Meal, Soybean / 088",
+      "psd"
+    ],
+    "palm_production": [
+      "供需与库存",
+      "棕榈油 · 产量",
+      "千吨",
+      "Y",
+      "Oil, Palm / 028",
+      "psd"
+    ],
+    "palm_use": [
+      "供需与库存",
+      "棕榈油 · 国内消费",
+      "千吨",
+      "Y",
+      "Oil, Palm / 125",
+      "psd"
+    ],
+    "palm_stocks": [
+      "供需与库存",
+      "棕榈油 · 期末库存",
+      "千吨",
+      "Y",
+      "Oil, Palm / 176",
+      "psd"
+    ],
+    "palm_imports": [
+      "供需与库存",
+      "棕榈油 · 进口量",
+      "千吨",
+      "Y",
+      "Oil, Palm / 057",
+      "psd"
+    ],
+    "palm_exports": [
+      "供需与库存",
+      "棕榈油 · 出口量",
+      "千吨",
+      "Y",
+      "Oil, Palm / 088",
+      "psd"
+    ],
+    "price_oil": [
+      "商品价格",
+      "原油基准",
+      "USD/bbl",
+      "M",
+      "oil",
+      "pink"
+    ],
+    "price_gas": [
+      "商品价格",
+      "各地天然气",
+      "USD/mmbtu",
+      "M",
+      "gas",
+      "pink"
+    ],
+    "price_metals": [
+      "商品价格",
+      "工业金属",
+      "USD/mt",
+      "M",
+      "metals",
+      "pink"
+    ],
+    "price_grain": [
+      "商品价格",
+      "谷物与油籽",
+      "USD/mt",
+      "M",
+      "grain",
+      "pink"
     ]
   },
   "markets": [
